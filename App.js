@@ -331,42 +331,45 @@ function R2RLogo({h=34}){return<Image source={require('./assets/r2r-logo.jpg')} 
 function HomeR2R(){
  const{P,s,now,setSheet,openLearn,openShelf,setTab,setQiblaOpen}=useContext(Ctx),d=new Date(now),st=pst(s.loc,d),{next,cur,T:TM}=st,on=(cur||next).n;
  const ref=reflectionFor(d),url=SRC_URL(ref.src),q=Math.round(qibla(s.loc)),hj=hijri(d);
- const Journey=({img,eyebrow,t,line,go})=><Pressable accessibilityRole="button" accessibilityLabel={`${t}. ${line}`} onPress={()=>{haptic.tap();go()}} style={{flex:1}}>
-  <Photo2 src={img} h={176}/>
-  <Eyebrow2 style={{marginTop:14}}>{eyebrow}</Eyebrow2>
-  <T serif style={{fontSize:21,lineHeight:26,marginTop:4}}>{t}</T>
-  <M style={{fontSize:13,lineHeight:19,marginTop:3}}>{line}</M>
+ const Box=({bg,icon,t,line,go})=><Pressable accessibilityRole="button" accessibilityLabel={`${t}. ${line}`} onPress={()=>{haptic.tap();go()}} style={{flex:1,minHeight:150,borderRadius:22,padding:16,backgroundColor:P.isDark?mixHex(bg,'#1D1816',.66):bg,justifyContent:'space-between'}}>
+  <View style={{width:40,height:40,borderRadius:20,backgroundColor:P.isDark?'rgba(255,255,255,.12)':'rgba(255,255,255,.7)',alignItems:'center',justifyContent:'center'}}><Ic n={icon} s={19} c={P.clay}/></View>
+  <View style={{marginTop:28}}><T serif style={{fontSize:20,lineHeight:25}}>{t}</T><M style={{fontSize:13,lineHeight:18,marginTop:3}}>{line}</M></View>
  </Pressable>;
  return<View style={{marginHorizontal:2}}>
-  <View style={{flexDirection:'row',justifyContent:'space-between',alignItems:'center'}}><R2RLogo/><ThemeToggle/></View>
+  <View style={{flexDirection:'row',justifyContent:'space-between',alignItems:'center'}}><R2RLogo/></View>
 
-  <View style={{marginTop:38}}>
-   <M style={{fontSize:13,letterSpacing:.3}}>{d.toLocaleDateString('en-GB',{weekday:'long',day:'numeric',month:'long'})}{hj?`  ·  ${hj}`:''}</M>
+  <View style={{marginTop:34}}>
    <Pressable accessibilityRole="button" accessibilityLabel="Change your name" onPress={()=>setSheet('name')} style={{alignSelf:'flex-start'}}>
-    <T serif style={{fontSize:40,lineHeight:46,marginTop:10,letterSpacing:-1}}>Assalāmu ʿalaykum{s.name?`,\n${s.name}.`:'.'}</T>
+    <T style={{fontSize:16,fontWeight:'600',color:P.clay}}>Assalāmu ʿalaykum{s.name?`, ${s.name}`:''}</T>
    </Pressable>
-   <T style={{fontSize:16,lineHeight:24,marginTop:12,color:P.mut,maxWidth:340}}>Welcome home. Wherever you are on your journey, you’re in the right place.</T>
+   <T serif style={{fontSize:40,lineHeight:46,marginTop:4,letterSpacing:-1}}>Welcome home.</T>
+   <M style={{fontSize:16,lineHeight:23,marginTop:6}}>Wherever you are on your journey, you’re in the right place.</M>
   </View>
 
-  <SectionHead title="Where would you like to begin?"/>
-  <View style={{flexDirection:'row',gap:14}}>
-   <Journey img={IMG.path} eyebrow="NEW TO ISLAM" t="Your first steps" line="A gentle path, one short lesson at a time" go={()=>openLearn('path')}/>
-   <Journey img={IMG.soul} eyebrow="SOUL SEARCHING" t="Big questions" line="Honest answers on God, purpose and faith" go={()=>openShelf('soul')}/>
+  <View style={{flexDirection:'row',gap:12,marginTop:26}}>
+   <Box bg="#F2DEE0" icon="leaf-outline" t="New to Islam" line="Start your step-by-step path" go={()=>openLearn('path')}/>
+   <Box bg="#E8E1F3" icon="compass-outline" t="Soul searching" line="Big questions, honest answers" go={()=>openShelf('soul')}/>
   </View>
 
-  <SectionHead title="Today’s prayers" sub={s.loc.name} right={<Pressable accessibilityRole="button" accessibilityLabel={`Qibla, ${q} degrees from north`} onPress={()=>{haptic.tap();setQiblaOpen(true)}} hitSlop={8} style={{flexDirection:'row',alignItems:'center',gap:6,height:36,paddingHorizontal:12,borderRadius:18,borderWidth:1,borderColor:P.line}}><Ic n="compass-outline" s={16} c={P.clay}/><T style={{fontSize:13,fontWeight:'600'}}>Qibla {q}°</T></Pressable>}/>
-  <Pressable accessibilityRole="button" accessibilityLabel={`Next: ${next.n} at ${fmt(next.t)}, in ${dur(next.t-now)}. Open Worship`} onPress={()=>setTab('worship')}>
-   <View style={{flexDirection:'row',alignItems:'baseline',gap:12}}>
-    <T serif style={{fontSize:48,lineHeight:54,letterSpacing:-1.2,fontVariant:['tabular-nums']}}>{fmt(next.t)}</T>
-    <View><T style={{fontSize:16,fontWeight:'600'}}>{next.n}</T><M style={{fontSize:13}}>in {dur(next.t-now)}</M></View>
+  <T style={{fontSize:20,fontWeight:'700',marginTop:38}}>Prayer times</T>
+  <M style={{fontSize:14,marginTop:4}}>{s.loc.name} · {d.toLocaleDateString('en-GB',{weekday:'long',day:'numeric',month:'long'})}</M>
+  <View style={{marginTop:16,borderRadius:22,borderWidth:1,borderColor:P.edge,overflow:'hidden',backgroundColor:P.card}}>
+   <View style={{flexDirection:'row',alignItems:'center',padding:18,paddingRight:14,backgroundColor:P.isDark?'rgba(255,255,255,.05)':tint(P.clay,.06)}}>
+    <Pressable accessibilityRole="button" accessibilityLabel={`Next prayer: ${next.n} at ${fmt(next.t)}, in ${dur(next.t-now)}. Open Worship`} onPress={()=>setTab('worship')} style={{flex:1}}>
+     <T style={{fontSize:11,fontWeight:'700',letterSpacing:1.6,color:P.clay}}>NEXT PRAYER</T>
+     <T serif style={{fontSize:28,lineHeight:34,marginTop:4,fontVariant:['tabular-nums']}}>{next.n} · {fmt(next.t)}</T>
+     <M style={{fontSize:14,marginTop:2}}>in {dur(next.t-now)}</M>
+    </Pressable>
+    <Pressable accessibilityRole="button" accessibilityLabel={`Qibla, ${q} degrees from north`} onPress={()=>{haptic.tap();setQiblaOpen(true)}} style={{width:76,height:76,borderRadius:38,backgroundColor:P.isDark?'rgba(255,255,255,.08)':'#FFFFFF',borderWidth:1,borderColor:P.edge,alignItems:'center',justifyContent:'center'}}>
+     <Ic n="compass-outline" s={18} c={P.clay}/><T style={{fontSize:12,fontWeight:'700',marginTop:2}}>Qibla</T><M style={{fontSize:11}}>{q}°</M>
+    </Pressable>
    </View>
-  </Pressable>
-  <View style={{flexDirection:'row',marginTop:20}}>
-   {ORDER.map((n,i)=>{const hi=n===on;return<View key={n} style={{flex:1,alignItems:'center'}}>
-    <View style={{alignSelf:'stretch',flexDirection:'row',alignItems:'center'}}><View style={{flex:1,height:1,backgroundColor:i?P.line:'transparent'}}/><View style={{width:hi?11:7,height:hi?11:7,borderRadius:6,backgroundColor:hi?P.clay:P.bg,borderWidth:hi?0:1.5,borderColor:P.mut}}/><View style={{flex:1,height:1,backgroundColor:i<4?P.line:'transparent'}}/></View>
-    <T style={{fontSize:12,marginTop:10,color:hi?P.clay:P.mut,fontWeight:hi?'700':'500'}}>{n}</T>
-    <T style={{fontSize:14,marginTop:2,fontWeight:hi?'700':'400',fontVariant:['tabular-nums']}}>{fmt(TM[n])}</T>
-   </View>})}
+   <View style={{flexDirection:'row',padding:8,gap:4}}>
+    {ORDER.map(n=>{const hi=n===on;return<View key={n} style={{flex:1,alignItems:'center',paddingVertical:10,borderRadius:12,backgroundColor:hi?(P.isDark?'rgba(255,255,255,.08)':tint(P.clay,.08)):'transparent'}}>
+     <T style={{fontSize:12,color:hi?P.clay:P.mut,fontWeight:hi?'700':'500'}}>{n}</T>
+     <T style={{fontSize:15,marginTop:3,fontWeight:hi?'700':'500',fontVariant:['tabular-nums']}}>{fmt(TM[n])}</T>
+    </View>})}
+   </View>
   </View>
 
   <View style={{marginTop:52,alignItems:'center',paddingHorizontal:8}}>
@@ -676,7 +679,7 @@ function App(){
  const sys=useColorScheme(),ins=useSafeAreaInsets(),sy=useSharedValue(0),onScroll=useAnimatedScrollHandler(e=>{sy.value=e.contentOffset.y});
  const{height:winH}=useWindowDimensions(),[onboard,setOnboard]=useState(false),[s,set]=useState(null),[tab,setTab]=useState('home'),[now,setNow]=useState(Date.now()),[guide,setGuide]=useState(null),[sheet,setSheet]=useState(null),[questionForm,setQuestionForm]=useState(false),[learnView,setLearnView]=useState('path'),[celebrate,setCelebrate]=useState(null),[lessonId,setLessonId]=useState(null),[article,setArticle]=useState(null),[shelf,setShelf]=useState(null),[qiblaOpen,setQiblaOpen]=useState(false);
  useEffect(()=>{sy.value=0},[tab,learnView]);
- const mode=s&&s.theme&&s.theme!=='system'?s.theme:(sys==='dark'?'dark':'light'),dark=mode==='dark',P=makeP(tab,mode),navMuted=P.isDark?'#C9C1B8':P.mut;
+ const mode='light',dark=mode==='dark',P=makeP(tab,mode),navMuted=P.isDark?'#C9C1B8':P.mut;
  useEffect(()=>{AsyncStorage.getItem('st').then(v=>{const n={...DEF,...(v?JSON.parse(v):{})};set(n);AsyncStorage.setItem('st',JSON.stringify(n));if(!n.onboarded&&!n.name)setOnboard(true)})},[]);
  const up=useCallback(p=>set(o=>{const n={...o,...(typeof p==='function'?p(o):p)};AsyncStorage.setItem('st',JSON.stringify(n));return n}),[]);
  useEffect(()=>{const t=setInterval(()=>setNow(Date.now()),15000);return()=>clearInterval(t)},[]);
@@ -761,7 +764,7 @@ function Home(){
  const unitState=u=>{const ls=FLAT.filter(l=>l.unit===u);return ls.every(l=>lessonDone(l,s))?'done':ls.some(l=>lessonOpen(l,s))?'open':'locked'};
  const openUnit=u=>{const ls=FLAT.filter(l=>l.unit===u),n=ls.find(l=>!lessonDone(l,s)&&lessonOpen(l,s));haptic.tap();if(n)openLesson(n.id);else openLearn('path')};
  return<View style={{paddingTop:9,marginHorizontal:2}}>
-  <View style={{flexDirection:'row',justifyContent:'space-between',alignItems:'center'}}><Pressable accessibilityRole="button" accessibilityLabel="Change your name" onPress={()=>setSheet('name')} style={{flexShrink:1,minHeight:40,justifyContent:'center',paddingRight:8}}><T style={{color:P.clay,fontWeight:'600',fontSize:13}}>Peace be with you{s.name?`, ${s.name}`:''}</T></Pressable><View style={{flexDirection:'row',alignItems:'center',gap:12}}><Label>Day {day}</Label><ThemeToggle/></View></View>
+  <View style={{flexDirection:'row',justifyContent:'space-between',alignItems:'center'}}><Pressable accessibilityRole="button" accessibilityLabel="Change your name" onPress={()=>setSheet('name')} style={{flexShrink:1,minHeight:40,justifyContent:'center',paddingRight:8}}><T style={{color:P.clay,fontWeight:'600',fontSize:13}}>Peace be with you{s.name?`, ${s.name}`:''}</T></Pressable><View style={{flexDirection:'row',alignItems:'center',gap:12}}><Label>Day {day}</Label></View></View>
   <H1 style={{fontSize:27,lineHeight:32,marginTop:5}}>Welcome home.</H1>
   <Pressable accessibilityRole="button" accessibilityLabel={`${next.n} at ${fmt(next.t)}, in ${dur(next.t-now)}`} onPress={()=>setTab('prayer')} style={{flexDirection:'row',alignItems:'center',gap:6,alignSelf:'flex-start',marginTop:16,minHeight:40,paddingHorizontal:13,borderRadius:99,borderWidth:1,borderColor:P.line,backgroundColor:P.card}}><Ic n="moon-outline" s={16} c={P.clay}/><T style={{fontWeight:'600',fontSize:13}}>{next.n} · {fmt(next.t)}</T><M style={{fontSize:13}}>{`in ${dur(next.t-now)}`}</M></Pressable>
   <Pressable accessibilityRole="button" accessibilityLabel={target?`${midway?'Continue':'Start'} ${target.title}`:'Review your path'} onPress={()=>{haptic.tap();target?openLesson(target.id):openLearn('path')}}><Card style={{marginTop:16.5,paddingVertical:19,paddingHorizontal:18,shadowColor:'#000',shadowOpacity:.1,shadowRadius:14,shadowOffset:{width:0,height:8},elevation:3}}>
