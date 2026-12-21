@@ -1,0 +1,33 @@
+{
+  "expo": {
+    "name": "Welcome Home",
+    "slug": "welcome-home",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "userInterfaceStyle": "automatic",
+    "ios": {
+      "supportsTablet": false,
+      "infoPlist": {
+        "NSLocationWhenInUseUsageDescription": "Used to calculate prayer times and the qibla direction for where you are."
+      }
+    },
+    "android": {
+      "permissions": [
+        "ACCESS_COARSE_LOCATION",
+        "ACCESS_FINE_LOCATION"
+      ]
+    },
+    "plugins": [
+      "expo-font"
+    ],
+    "web": {
+      "output": "single"
+    },
+    "extra": {
+      "eas": {
+        "projectId": "feb2559c-b68a-4b75-86d5-5bb5f3be7ca6"
+      }
+    },
+    "owner": "iqq19"
+  }
+}
