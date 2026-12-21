@@ -1175,7 +1175,7 @@ function LearnPath(){
  </View>
 }
 
-/* ---------- Onboarding: six calm steps over the photo backdrops ---------- */
+/* ---------- Onboarding: six calm steps ---------- */
 const JOURNEY=[
  ['new','I just took my shahada','Welcome. We’ll start with the first steps.'],
  ['year','Within the last year','Small, steady habits. No pressure.'],
@@ -1184,26 +1184,23 @@ const JOURNEY=[
 ];
 const GOALS=[['pray','Learn to pray','moon-outline'],['basics','The basics','sparkles-outline'],['quran','Read the Quran','book-outline'],['duas','Daily duas','hand-left-outline']];
 const OB_STEPS=['welcome','name','journey','goals','reminders','ready'];
-const OB_PHOTO={welcome:'home',name:'home',journey:'learn',goals:'learn',reminders:'prayer',ready:'quran'};
-/* Onboarding glass: frosted cards over the photo, with a bright hairline edge. */
-const OB_EDGE=P=>P.isDark?'rgba(255,255,255,.14)':'rgba(255,255,255,.85)';
-const OB_GLASS=P=>({...(Platform.OS==='web'?{backdropFilter:'blur(22px) saturate(150%)',WebkitBackdropFilter:'blur(22px) saturate(150%)'}:null),shadowColor:'#2A2018',shadowOpacity:P.isDark?.25:.08,shadowRadius:20,shadowOffset:{width:0,height:8}});
+/* Onboarding: white editorial pages, one photo on the welcome step, hairline choices. */
 function OptionCard({label,icon,detail,on,onPress,multi}){
  const{P}=useContext(Ctx);
  return<Pressable accessibilityRole={multi?'checkbox':'radio'} accessibilityState={{checked:on}} onPress={onPress}
-  style={[{borderRadius:20,paddingVertical:15,paddingHorizontal:16,marginTop:10,backgroundColor:on?tint(P.clay,.86):P.card,borderWidth:1,borderColor:on?'rgba(255,255,255,.35)':OB_EDGE(P),transitionProperty:'backgroundColor',transitionDuration:'180ms'},OB_GLASS(P)]}>
-  <View style={{flexDirection:'row',alignItems:'center',gap:12}}>
-   {icon&&<Ic n={icon} s={19} c={on?'#fff':P.ink}/>}
-   <T style={{flex:1,fontSize:16,fontWeight:'600',color:on?'#fff':P.ink}}>{label}</T>
-   <View style={{width:22,height:22,borderRadius:multi?7:11,borderWidth:on?0:1.5,borderColor:P.mut,backgroundColor:on?'#fff':'transparent',alignItems:'center',justifyContent:'center'}}>{on&&<Ic n="checkmark" s={15} c={P.clay}/>}</View>
+  style={{borderRadius:16,paddingVertical:17,paddingHorizontal:18,marginTop:10,backgroundColor:on?tint(P.clay,P.isDark?.16:.05):P.card,borderWidth:1,borderColor:on?P.clay:P.edge,transitionProperty:'backgroundColor, borderColor',transitionDuration:'180ms'}}>
+  <View style={{flexDirection:'row',alignItems:'center',gap:14}}>
+   {icon&&<Ic n={icon} s={19} c={on?P.clay:P.mut}/>}
+   <T style={{flex:1,fontSize:16,fontWeight:'600',color:P.ink}}>{label}</T>
+   <View style={{width:22,height:22,borderRadius:multi?7:11,borderWidth:on?0:1.5,borderColor:P.edge,backgroundColor:on?P.clay:'transparent',alignItems:'center',justifyContent:'center'}}>{on&&<Ic n="checkmark" s={14} c="#fff"/>}</View>
   </View>
-  {on&&detail&&<A.View style={enter(false,220,4)}><T style={{fontSize:14,lineHeight:20,color:'#FFFFFFE6',marginTop:8}}>{detail}</T></A.View>}
+  {on&&detail&&<A.View style={enter(false,220,4)}><M style={{fontSize:14,lineHeight:20,marginTop:8,marginLeft:icon?33:0}}>{detail}</M></A.View>}
  </Pressable>
 }
 function Onboarding({open,finish}){
- const{P,s,up,locate,openLesson}=useContext(Ctx),ins=useSafeAreaInsets(),reduced=useReducedMotion();
+ const{P,s,up,locate,openLesson}=useContext(Ctx),ins=useSafeAreaInsets(),reduced=useReducedMotion(),{height:H}=useWindowDimensions();
  const[i,setI]=useState(0),[name,setName]=useState(s.name||''),[journey,setJourney]=useState(null),[goals,setGoals]=useState([]),[rem,setRem]=useState(!!s.rem),[ready,setReady]=useState(false);
- const short=useWindowDimensions().height<700,step=OB_STEPS[i],mode=P.isDark?'dark':'light',shade=(THEMES[OB_PHOTO[step]]||THEMES.home)[mode].shade;
+ const step=OB_STEPS[i];
  useEffect(()=>{if(step!=='ready')return;setReady(false);const t=setTimeout(()=>{setReady(true);haptic.ok()},reduced?300:2100);return()=>clearTimeout(t)},[step]);
  if(!open)return null;
  const go=d=>{haptic.tap();setI(x=>Math.max(0,Math.min(OB_STEPS.length-1,x+d)))};
@@ -1211,72 +1208,71 @@ function Onboarding({open,finish}){
  const end=lesson=>{save();finish();if(lesson){const first=FLAT[0];if(first)setTimeout(()=>openLesson(first.id),250)}};
  const canNext=step==='journey'?!!journey:step==='goals'?goals.length>0:true;
  const focus=goals.map(g=>({pray:'prayer',basics:'the basics',quran:'the Quran',duas:'daily duas'})[g]).filter(Boolean);
- const q=(t,sub)=><><T serif style={{fontSize:30,lineHeight:36,textAlign:'center'}}>{t}</T>{sub&&<M style={{fontSize:15,lineHeight:21,textAlign:'center',marginTop:8,paddingHorizontal:10}}>{sub}</M>}</>;
- const dots=i>0&&i<OB_STEPS.length-1;
+ const mid=i>0&&i<OB_STEPS.length-1,total=OB_STEPS.length-2;
+ const q=(t,sub)=><>{mid&&<Eyebrow2>{`STEP ${i} OF ${total}`}</Eyebrow2>}<T serif style={{fontSize:34,lineHeight:40,marginTop:mid?12:0}}>{t}</T>{sub&&<M style={{fontSize:16,lineHeight:23,marginTop:10}}>{sub}</M>}</>;
+ const line={height:StyleSheet.hairlineWidth*2,backgroundColor:P.line};
  return<Modal visible animationType="fade" onRequestClose={()=>i?go(-1):null}>
-  <GlassCtx.Provider value={P.isDark}>
-  <View style={{flex:1,backgroundColor:shade}}>
-   <View pointerEvents="none" style={StyleSheet.absoluteFillObject}>
-    <A.Image key={OB_PHOTO[step]} source={SCENE_PHOTOS[OB_PHOTO[step]]} accessible={false} resizeMode="cover" style={{position:'absolute',left:0,right:0,top:0,height:'100%',animationName:fadeKF,animationDuration:'420ms',animationTimingFunction:EASE_OUT,animationFillMode:'both'}}/>
-    <Svg width="100%" height="100%" viewBox="0 0 10 100" preserveAspectRatio="none" style={{position:'absolute'}}>
-     <Defs><SLinear id={`ob-${step}-${mode}`} x1="0" y1="0" x2="0" y2="1">
-      {step==='welcome'?<><Stop offset="0" stopColor={shade} stopOpacity=".05"/><Stop offset={short?".1":".28"} stopColor={shade} stopOpacity=".2"/><Stop offset={short?".3":".5"} stopColor={shade} stopOpacity=".86"/><Stop offset=".68" stopColor={shade} stopOpacity=".96"/><Stop offset="1" stopColor={shade} stopOpacity="1"/></>
-      :<><Stop offset="0" stopColor={shade} stopOpacity=".25"/><Stop offset=".15" stopColor={shade} stopOpacity=".62"/><Stop offset=".3" stopColor={shade} stopOpacity=".76"/><Stop offset=".7" stopColor={shade} stopOpacity=".74"/><Stop offset="1" stopColor={shade} stopOpacity=".88"/></>}
-     </SLinear></Defs>
-     <Rect x="0" y="0" width="10" height="100" fill={`url(#ob-${step}-${mode})`}/>
-    </Svg>
-   </View>
-
-   <View style={{flexDirection:'row',alignItems:'center',justifyContent:'space-between',paddingTop:ins.top+12,paddingHorizontal:16,minHeight:ins.top+56}}>
+  <View style={{flex:1,backgroundColor:P.bg}}>
+   <View style={{flexDirection:'row',alignItems:'center',justifyContent:'space-between',paddingTop:ins.top+10,paddingHorizontal:14,minHeight:ins.top+58,width:'100%',maxWidth:560,alignSelf:'center'}}>
     {i>0&&step!=='ready'?<Pressable accessibilityRole="button" accessibilityLabel="Back" onPress={()=>go(-1)} hitSlop={8} style={{width:44,height:44,alignItems:'center',justifyContent:'center'}}><Ic n="chevron-back" s={24} c={P.ink}/></Pressable>:<View style={{width:44}}/>}
-    {dots?<View style={{flexDirection:'row',gap:6}}>{OB_STEPS.slice(1,-1).map((k,n)=><View key={k} style={{width:n+1===i?22:7,height:7,borderRadius:4,backgroundColor:n+1<=i?P.clay:P.line,transitionProperty:'width',transitionDuration:'240ms',transitionTimingFunction:EASE_IN_OUT}}/>)}</View>:<View/>}
-    {dots?<Pressable accessibilityRole="button" onPress={()=>{haptic.tap();setI(OB_STEPS.length-1)}} hitSlop={8} style={{minWidth:44,height:44,alignItems:'flex-end',justifyContent:'center'}}><T style={{fontSize:15,fontWeight:'600',color:P.mut}}>Skip</T></Pressable>:<View style={{width:44}}/>}
+    {mid?<View style={{flexDirection:'row',gap:5,flex:1,maxWidth:180}}>{OB_STEPS.slice(1,-1).map((k,n)=><View key={k} style={{flex:1,height:3,borderRadius:2,backgroundColor:n+1<=i?P.clay:P.line,transitionProperty:'backgroundColor',transitionDuration:'240ms'}}/>)}</View>
+     :step==='welcome'?<R2RLogo h={30}/>:<View/>}
+    {mid?<Pressable accessibilityRole="button" onPress={()=>{haptic.tap();setI(OB_STEPS.length-1)}} hitSlop={8} style={{minWidth:44,height:44,alignItems:'flex-end',justifyContent:'center'}}><T style={{fontSize:15,fontWeight:'600',color:P.mut}}>Skip</T></Pressable>:<View style={{width:44}}/>}
    </View>
 
-   <ScrollView key={step} contentContainerStyle={{flexGrow:1,width:'100%',maxWidth:520,alignSelf:'center',paddingHorizontal:22,paddingBottom:130,justifyContent:step==='welcome'?'flex-end':'flex-start',paddingTop:step==='welcome'?0:150}} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
+   <ScrollView key={step} contentContainerStyle={{flexGrow:1,width:'100%',maxWidth:520,alignSelf:'center',paddingHorizontal:24,paddingBottom:150,paddingTop:step==='welcome'?8:28}} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
     <A.View style={enter(reduced,360,14)}>
-    {step==='welcome'&&<View style={{paddingBottom:20}}>
-     <View style={{flexDirection:'row',alignItems:'center',gap:8,alignSelf:'center',marginBottom:14}}><Star8 size={18} color={P.clay}/><T style={{fontSize:13,fontWeight:'700',letterSpacing:2,textTransform:'uppercase',color:P.ink}}>Welcome Home</T></View>
-     <T serif style={{fontSize:40,lineHeight:46,textAlign:'center'}}>A gentle companion for your first steps.</T>
-     <M style={{fontSize:16,lineHeight:23,textAlign:'center',marginTop:12,paddingHorizontal:8}}>Prayer, Quran and duas, at your own pace.</M>
+    {step==='welcome'&&<View>
+     <Photo2 src={IMG.path} h={Math.max(220,Math.min(380,Math.round(H*.42)))}/>
+     <Eyebrow2 style={{marginTop:28}}>WELCOME HOME</Eyebrow2>
+     <T serif style={{fontSize:38,lineHeight:44,marginTop:10}}>A gentle companion for your first steps.</T>
+     <M style={{fontSize:16,lineHeight:23,marginTop:12}}>Prayer, Quran and duas, at your own pace.</M>
     </View>}
     {step==='name'&&<>{q('What should we call you?','You can change it any time.')}
-     <View style={{marginTop:26}}><Field P={P} value={name} onChangeText={setName} placeholder="Your first name" autoFocus={Platform.OS!=='web'} returnKeyType="next" onSubmitEditing={()=>go(1)} style={{backgroundColor:P.card,borderColor:OB_EDGE(P),color:P.ink,fontSize:18,textAlign:'center',paddingVertical:16,borderRadius:20,...OB_GLASS(P)}}/></View>
-     <M style={{fontSize:13,textAlign:'center',marginTop:12}}>Stays on this phone.</M></>}
+     <View style={{marginTop:28}}><Field P={P} value={name} onChangeText={setName} placeholder="Your first name" autoFocus={Platform.OS!=='web'} returnKeyType="next" onSubmitEditing={()=>go(1)} style={{backgroundColor:P.card,borderColor:P.edge,borderWidth:1,color:P.ink,fontSize:18,paddingVertical:16,paddingHorizontal:18,borderRadius:16}}/></View>
+     <M style={{fontSize:13,marginTop:12}}>Stays on this phone.</M></>}
     {step==='journey'&&<>{q('Where are you on your journey?','There’s no wrong answer.')}
-     <View style={{marginTop:16}}>{JOURNEY.map(([k,l,d])=><OptionCard key={k} label={l} detail={d} on={journey===k} onPress={()=>{haptic.select();setJourney(k)}}/>)}</View></>}
+     <View style={{marginTop:20}}>{JOURNEY.map(([k,l,d])=><OptionCard key={k} label={l} detail={d} on={journey===k} onPress={()=>{haptic.select();setJourney(k)}}/>)}</View></>}
     {step==='goals'&&<>{q('What would help most?','Pick as many as you like.')}
-     <View style={{marginTop:16}}>{GOALS.map(([k,l,ic])=><OptionCard key={k} multi icon={ic} label={l} on={goals.includes(k)} onPress={()=>{haptic.select();setGoals(g=>g.includes(k)?g.filter(x=>x!==k):[...g,k])}}/>)}</View></>}
+     <View style={{marginTop:20}}>{GOALS.map(([k,l,ic])=><OptionCard key={k} multi icon={ic} label={l} on={goals.includes(k)} onPress={()=>{haptic.select();setGoals(g=>g.includes(k)?g.filter(x=>x!==k):[...g,k])}}/>)}</View></>}
     {step==='reminders'&&<>{q('Never miss a prayer','A gentle reminder at each prayer time.')}
-     <View style={[{marginTop:24,borderRadius:22,padding:16,backgroundColor:P.card,borderWidth:1,borderColor:P.line,flexDirection:'row',gap:12,alignItems:'center'},GLASS]}>
-      <View style={{width:40,height:40,borderRadius:12,backgroundColor:P.clay,alignItems:'center',justifyContent:'center'}}><Ic n="moon" s={20} c="#fff"/></View>
+     <View style={{marginTop:28,borderRadius:18,padding:16,backgroundColor:P.soft,flexDirection:'row',gap:12,alignItems:'center'}}>
+      <View style={{width:40,height:40,borderRadius:12,backgroundColor:P.clay,alignItems:'center',justifyContent:'center'}}><Ic n="moon" s={19} c="#fff"/></View>
       <View style={{flex:1}}><T style={{fontSize:14,fontWeight:'700'}}>Maghrib time</T><M style={{fontSize:13,marginTop:1}}>It’s time to pray.</M></View><M style={{fontSize:12}}>now</M>
      </View>
-     <View style={[{marginTop:12,borderRadius:22,paddingHorizontal:16,backgroundColor:P.card,borderWidth:1,borderColor:OB_EDGE(P)},OB_GLASS(P)]}>
-      <Pressable accessibilityRole="button" onPress={()=>{haptic.tap();locate(true)}} style={{flexDirection:'row',alignItems:'center',gap:12,paddingVertical:15,borderBottomWidth:1,borderColor:P.line}}>
-       <Ic n="location-outline" s={20} c={P.clay}/><View style={{flex:1}}><T style={{fontSize:16,fontWeight:'600'}}>{s.loc.name}</T><M style={{fontSize:13}}>Use my location</M></View><Ic n="chevron-forward" s={17} c={P.mut}/>
+     <View style={{marginTop:22}}>
+      <View style={line}/>
+      <Pressable accessibilityRole="button" onPress={()=>{haptic.tap();locate(true)}} style={{flexDirection:'row',alignItems:'center',gap:14,paddingVertical:17}}>
+       <Ic n="location-outline" s={20} c={P.clay}/><View style={{flex:1}}><T style={{fontSize:16,fontWeight:'600'}}>{s.loc.name}</T><M style={{fontSize:13,marginTop:1}}>Use my location</M></View><Ic n="chevron-forward" s={17} c={P.mut}/>
       </Pressable>
-      <View style={{flexDirection:'row',alignItems:'center',gap:12,paddingVertical:13}}>
-       <Ic n="notifications-outline" s={20} c={P.clay}/><View style={{flex:1}}><T style={{fontSize:16,fontWeight:'600'}}>Prayer reminders</T><M style={{fontSize:13}}>Five a day</M></View>
+      <View style={line}/>
+      <View style={{flexDirection:'row',alignItems:'center',gap:14,paddingVertical:15}}>
+       <Ic n="notifications-outline" s={20} c={P.clay}/><View style={{flex:1}}><T style={{fontSize:16,fontWeight:'600'}}>Prayer reminders</T><M style={{fontSize:13,marginTop:1}}>Five a day</M></View>
        <Switch value={rem} onValueChange={v=>{haptic.select();setRem(v)}} trackColor={{true:P.clay,false:P.line}}/>
       </View>
+      <View style={line}/>
      </View></>}
-    {step==='ready'&&<View style={{paddingTop:4}}>
+    {step==='ready'&&<View style={{paddingTop:H<700?0:40}}>
+     <View style={{alignSelf:'flex-start',marginBottom:18}}><Star8 size={26} color={P.clay}/></View>
      {q(`You’re all set${name.trim()?`, ${name.trim()}`:''}.`,focus.length?`Starting with ${focus.join(', ').replace(/, ([^,]*)$/,' and $1')}.`:'Everything is here when you need it.')}
-     <View style={{marginTop:22}}>
+     <View style={{marginTop:28}}>
+      <View style={line}/>
       {[['shield-checkmark-outline','Private','Stays on this phone'],['moon-outline',`Prayer times for ${s.loc.name}`,rem?'Reminders on':'Reminders off'],['sparkles-outline','Your first lesson','The shahada · 4 min']].map(([ic,t,d],n)=>
-       <A.View key={t} style={[{flexDirection:'row',alignItems:'center',gap:14,borderRadius:20,padding:15,marginTop:10,backgroundColor:P.card,borderWidth:1,borderColor:OB_EDGE(P)},OB_GLASS(P),enter(reduced,320,10,250+n*550)]}>
-        <View style={{width:40,height:40,borderRadius:12,backgroundColor:P.soft,alignItems:'center',justifyContent:'center'}}><Ic n={ic} s={20} c={P.clay}/></View>
-        <View style={{flex:1}}><T style={{fontSize:16,fontWeight:'600'}}>{t}</T><M style={{fontSize:13,marginTop:1}}>{d}</M></View>
-        <A.View style={{opacity:0,animationName:{from:{opacity:0,transform:[{scale:.9}]},to:{opacity:1,transform:[{scale:1}]}},animationDuration:'220ms',animationDelay:`${(reduced?0:550)+n*550}ms`,animationFillMode:'both',animationTimingFunction:EASE_OUT}}><Ic n="checkmark-circle" s={22} c={P.clay}/></A.View>
+       <A.View key={t} style={enter(reduced,320,10,250+n*550)}>
+        <View style={{flexDirection:'row',alignItems:'center',gap:14,paddingVertical:16}}>
+         <View style={{width:38,height:38,borderRadius:19,backgroundColor:P.soft,alignItems:'center',justifyContent:'center'}}><Ic n={ic} s={18} c={P.clay}/></View>
+         <View style={{flex:1}}><T style={{fontSize:16,fontWeight:'600'}}>{t}</T><M style={{fontSize:13,marginTop:1}}>{d}</M></View>
+         <A.View style={{opacity:0,animationName:{from:{opacity:0,transform:[{scale:.9}]},to:{opacity:1,transform:[{scale:1}]}},animationDuration:'220ms',animationDelay:`${(reduced?0:550)+n*550}ms`,animationFillMode:'both',animationTimingFunction:EASE_OUT}}><Ic n="checkmark-circle" s={22} c={P.clay}/></A.View>
+        </View>
+        <View style={line}/>
        </A.View>)}
      </View>
-     <View style={{height:4,borderRadius:2,backgroundColor:P.line,marginTop:22,overflow:'hidden'}}><View style={{height:4,borderRadius:2,backgroundColor:P.clay,width:ready?'100%':'8%',transitionProperty:'width',transitionDuration:reduced?'200ms':'1900ms',transitionTimingFunction:EASE_IN_OUT}}/></View>
+     <View style={{height:3,borderRadius:2,backgroundColor:P.line,marginTop:26,overflow:'hidden'}}><View style={{height:3,borderRadius:2,backgroundColor:P.clay,width:ready?'100%':'8%',transitionProperty:'width',transitionDuration:reduced?'200ms':'1900ms',transitionTimingFunction:EASE_IN_OUT}}/></View>
     </View>}
     </A.View>
    </ScrollView>
 
-   <View style={{position:'absolute',left:0,right:0,bottom:0,paddingHorizontal:22,paddingBottom:ins.bottom+22,alignItems:'center'}}>
+   <View style={{position:'absolute',left:0,right:0,bottom:0,paddingHorizontal:24,paddingTop:14,paddingBottom:ins.bottom+22,alignItems:'center',backgroundColor:P.bg}}>
     <View style={{width:'100%',maxWidth:520}}>
      {step==='ready'?<>
       <Btn label="Start my first lesson" disabled={!ready} onPress={()=>end(true)}/>
@@ -1286,7 +1282,6 @@ function Onboarding({open,finish}){
     </View>
    </View>
   </View>
-  </GlassCtx.Provider>
  </Modal>
 }
 
