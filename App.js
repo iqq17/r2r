@@ -438,7 +438,7 @@ function FeatureArticle({id,eyebrow}){
 }
 function Devotions(){
  const{P,s,up}=useContext(Ctx),{width}=useWindowDimensions(),[sheet,setSheet]=useState(null),[more,setMore]=useState(false);
- const shape=s.duaShape||'rect',inner=Math.min(width,600)-40,hexW=Math.floor((inner-16)/3);
+ const shape=s.duaShape||'hex',inner=Math.min(width,600)-40,hexW=Math.floor((inner-16)/3);
  const openDua=d=>{haptic.tap();setSheet({kind:'daily',item:{title:d.label,sub:'Daily dua',ids:[d.id]}})};
  const shapeToggle=<View style={{flexDirection:'row',borderRadius:99,borderWidth:1,borderColor:P.line,padding:3}}>{[['rect','square-outline','Rectangles'],['hex','prism-outline','Hexagons']].map(([k,ic,l])=><Pressable key={k} accessibilityRole="button" accessibilityLabel={`Show as ${l.toLowerCase()}`} accessibilityState={{selected:shape===k}} onPress={()=>{haptic.select();up({duaShape:k})}} style={{width:38,height:30,borderRadius:99,alignItems:'center',justifyContent:'center',backgroundColor:shape===k?tint(P.clay,.1):'transparent'}}><Ic n={ic} s={15} c={shape===k?P.clay:P.mut}/></Pressable>)}</View>;
  const feelings=more?FEELINGS:FEELINGS.slice(0,6);
