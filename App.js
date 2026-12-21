@@ -17,7 +17,7 @@ import {times,pst,qibla,distKm,ORDER,RK,G,MODS,QUOTES,FATIHA,SALAWAT,WUDHU_ARTIC
 import {COURSE} from './lib/learning';
 import {STORIES,AYAHS,ayahOfDay} from './lib/content';
 import {FEELINGS,ROUTINES,duaById,routineForNow} from './lib/duas';
-import {SURAHS,surahTextUrl,ayahAudio} from './lib/surahs';
+import {SURAHS,STARTER_SURAHS,surahTextUrl,ayahAudio} from './lib/surahs';
 import {R2R_INFO,reflectionFor,DAILY_DUAS,ARTICLES,articleById,SHELVES,shelfArticles} from './lib/r2r';
 import {VIDEO_SHELVES,courseLessons,courseSections,ytThumb,ytWatch,ytEmbed,ytList} from './lib/videos';
 import {getCommunityQuestion,listCommunityQuestions,QUESTION_CATEGORIES,submitCommunityQuestion,supabaseConfigured} from './lib/communityQuestions';
@@ -272,277 +272,343 @@ function Scene({tab,height}){
 }
 
 /* ==========================================================================================
-   R2R clean edition (Dec 21): soft white pages, R2R red accents, five tabs:
-   Home · Worship · Library · Devotions · Quran
+   R2R clean edition, design pass 2 (Dec 21): editorial and calm.
+   Rules: serif display type, generous white space, hairline rules instead of boxes, one accent (R2R red),
+   muted paper tones, photos with text below them (never on top), and long lists folded away until asked for.
+   Tabs: Home · Worship · Library · Devotions · Quran
    ========================================================================================== */
-const PASTEL=['#F6DCE0','#FCE3C8','#E4F1E4','#DCEBF5','#E9E1F5','#FBEFC4','#D9F0EC','#DDE3F6'];
+/* Muted paper tones: rose, sand, sage, mist, lilac, butter, seafoam, dusk. */
+const PASTEL=['#F3E4E1','#F2E9DC','#E4EBE1','#E2E9EF','#EAE4EF','#F4EDD6','#DEEBE6','#E3E5EF'];
 const pastelInk='#342C27';
-/* On dark pages pastel blocks are dimmed so they don't glare. */
-const pastel=(c,P)=>P.isDark?mixHex(c,'#1D1816',.72):c;
-const SectionHead=({title,sub,style,right})=>{const{P}=useContext(Ctx);return<View style={[{flexDirection:'row',alignItems:'flex-end',marginTop:30,marginBottom:12},style]}><View style={{flex:1}}><T style={{fontSize:19,fontWeight:'700'}}>{title}</T>{sub?<M style={{fontSize:13,marginTop:2}}>{sub}</M>:null}</View>{right}</View>};
-const PageHead=({kicker,title,sub})=>{const{P}=useContext(Ctx);return<View style={{paddingTop:6}}>{kicker?<T style={{color:P.clay,fontWeight:'600',fontSize:13}}>{kicker}</T>:null}<T serif style={{fontSize:30,lineHeight:36,marginTop:kicker?4:0}}>{title}</T>{sub?<M style={{fontSize:15,lineHeight:21,marginTop:4}}>{sub}</M>:null}</View>};
-/* A plain list row: icon in a soft square, title, sub, chevron. */
-function Row({icon,title,sub,onPress,first,color,right}){
+const pastel=(c,P)=>P.isDark?mixHex(c,'#1D1816',.78):c;
+/* Bookcloth for the library shelf: oxblood, forest, navy, ochre, plum, teal, tan, umber. */
+const CLOTH=['#7A2E2A','#2F4A3A','#24344F','#9C7A3A','#5B3A55','#35565C','#8C5A3C','#4A4038'];
+const IMG={
+ path:require('./assets/scene-home.jpg'),soul:require('./assets/quran-ayah-reflection-bg-mobile.jpg'),
+ community:require('./assets/community-featured-social-separate-groups-card.jpg'),
+ worship:require('./assets/prayer-takbir-start.jpg'),wudu:require('./assets/wudhu-guide-step-01-intention.jpg'),
+ dua:require('./assets/prayer-step-13-personal-dua.jpg'),dusk:require('./assets/quran-story-golden-sea.jpg'),
+ library:require('./assets/welcome-pack.jpg'),quran:require('./assets/learning-quran-corner-mobile.jpg'),
+};
+/* Articles get a photo when one fits; the rest open on their paper colour. */
+const ARTICLE_IMG={'how-dua':IMG.dua,'best-times':IMG.dusk,'why-here':IMG.soul,'signs':require('./assets/scene-learn-mist.jpg'),'quran-intro':IMG.quran,'community':IMG.community,'fresh-start':IMG.path,'jesus':require('./assets/story-maryam-grove.jpg'),'ramadan':require('./assets/story-musa-calm.jpg')};
+const hijri=d=>{try{const s=new Intl.DateTimeFormat('en-GB-u-ca-islamic-umalqura',{day:'numeric',month:'long',year:'numeric'}).format(d);return/\d/.test(s)&&!/\d{4}\s*$/.test(s.replace(/AH$/,''))?s:s.replace(/\s*AH$/,'')+' AH'}catch(e){return null}};
+
+/* Type */
+const Eyebrow2=({children,style})=>{const{P}=useContext(Ctx);return<T raw style={[{fontSize:11,fontWeight:'600',letterSpacing:1.6,color:P.clay},style]}>{children}</T>};
+const Rule=({style})=>{const{P}=useContext(Ctx);return<View style={[{height:StyleSheet.hairlineWidth*2,backgroundColor:P.line},style]}/>};
+const PageHead=({kicker,title,sub})=>{const{P}=useContext(Ctx);return<View style={{paddingTop:10}}>{kicker?<Eyebrow2>{kicker.toUpperCase()}</Eyebrow2>:null}<T serif style={{fontSize:38,lineHeight:44,marginTop:kicker?8:0,letterSpacing:-.8}}>{title}</T>{sub?<T style={{fontSize:16,lineHeight:24,marginTop:8,color:P.mut}}>{sub}</T>:null}</View>};
+const SectionHead=({title,sub,style,right,n})=>{const{P}=useContext(Ctx);return<View style={[{marginTop:44,marginBottom:14},style]}>
+ <View style={{flexDirection:'row',alignItems:'flex-end',gap:12}}><View style={{flex:1}}><T serif style={{fontSize:24,lineHeight:30,letterSpacing:-.3}}>{title}</T>{sub?<M style={{fontSize:14,lineHeight:20,marginTop:3}}>{sub}</M>:null}</View>{right}</View>
+</View>};
+/* A photo with a soft radius. Text always sits below it, never on it. */
+const Photo2=({src,h=220,style,label})=><View style={[{height:h,borderRadius:22,overflow:'hidden'},style]}><Image source={src} accessibilityLabel={label} accessible={!!label} resizeMode="cover" style={{width:'100%',height:'100%'}}/></View>;
+
+/* A quiet list row: hairline above, serif or sans title, optional trailing text, a thin arrow. */
+function Row({title,sub,onPress,first,right,serif,lead,icon}){
  const{P}=useContext(Ctx);
- return<Pressable noScale accessibilityRole="button" accessibilityLabel={sub?`${title}. ${sub}`:title} onPress={()=>{haptic.tap();onPress&&onPress()}} style={({pressed})=>({flexDirection:'row',alignItems:'center',gap:14,paddingHorizontal:16,paddingVertical:14,minHeight:60,borderTopWidth:first?0:1,borderColor:P.line,backgroundColor:pressed?P.soft:'transparent'})}>
-  {icon?<View style={{width:38,height:38,borderRadius:12,backgroundColor:color?pastel(color,P):tint(P.clay,.1),alignItems:'center',justifyContent:'center'}}><Ic n={icon} s={19} c={color?(P.isDark?P.ink:pastelInk):P.clay}/></View>:null}
-  <View style={{flex:1}}><T style={{fontSize:15,fontWeight:'600'}}>{rich(title)}</T>{sub?<M style={{fontSize:13,marginTop:1}}>{sub}</M>:null}</View>
-  {right||<Ic n="chevron-forward" s={17} c={P.mut}/>}
+ return<Pressable noScale accessibilityRole="button" accessibilityLabel={sub?`${title}. ${sub}`:title} onPress={()=>{haptic.tap();onPress&&onPress()}} style={({pressed})=>({flexDirection:'row',alignItems:'center',gap:14,paddingVertical:16,minHeight:58,borderTopWidth:first?0:StyleSheet.hairlineWidth*2,borderColor:P.line,opacity:pressed?.6:1})}>
+  {lead!=null?<T style={{width:26,fontSize:13,fontWeight:'600',color:P.clay,fontVariant:['tabular-nums']}}>{lead}</T>:icon?<Ic n={icon} s={19} c={P.clay}/>:null}
+  <View style={{flex:1}}><T serif={serif} style={{fontSize:serif?19:15,lineHeight:serif?24:21,fontWeight:serif?'400':'500'}}>{rich(title)}</T>{sub?<M style={{fontSize:13,marginTop:2}}>{sub}</M>:null}</View>
+  {right||<Ic n="arrow-forward" s={16} c={P.mut}/>}
  </Pressable>
 }
-const ListCard=({children,style})=><Card style={[{padding:0,overflow:'hidden',marginTop:0},style]}>{children}</Card>;
+/* Folded section: a single line with a count that opens to show the rest. */
+function Fold({title,count,children,open:start=false,sub}){
+ const{P}=useContext(Ctx),reduced=useReducedMotion(),[open,setOpen]=useState(start);
+ return<View style={{borderTopWidth:StyleSheet.hairlineWidth*2,borderBottomWidth:open?0:StyleSheet.hairlineWidth*2,borderColor:P.line,marginTop:44}}>
+  <Pressable noScale accessibilityRole="button" accessibilityState={{expanded:open}} accessibilityLabel={`${title}${count!=null?`, ${count}`:''}. ${open?'Collapse':'Expand'}`} onPress={()=>{haptic.select();setOpen(!open)}} style={{flexDirection:'row',alignItems:'center',gap:12,paddingVertical:18}}>
+   <View style={{flex:1}}><T serif style={{fontSize:22,lineHeight:28}}>{title}</T>{sub?<M style={{fontSize:13,marginTop:2}}>{sub}</M>:null}</View>
+   {count!=null&&<M style={{fontSize:13}}>{count}</M>}
+   <View style={{width:30,height:30,borderRadius:15,borderWidth:1,borderColor:P.line,alignItems:'center',justifyContent:'center',transform:[{rotate:open?'180deg':'0deg'}],transitionProperty:'transform',transitionDuration:'200ms'}}><Ic n="chevron-down" s={15} c={P.ink}/></View>
+  </Pressable>
+  {open&&<A.View style={[{paddingBottom:8},enter(reduced,220,6)]}>{children}</A.View>}
+ </View>
+}
 
 /* ---------- Home ---------- */
-function R2RLogo({h=40}){return<Image source={require('./assets/r2r-logo.jpg')} accessibilityLabel="Revert 2 Reality" resizeMode="contain" style={{height:h,width:Math.round(h*222/99),borderRadius:8}}/>}
+function R2RLogo({h=34}){return<Image source={require('./assets/r2r-logo.jpg')} accessibilityLabel="Revert 2 Reality" resizeMode="contain" style={{height:h,width:Math.round(h*222/99),borderRadius:6}}/>}
 function HomeR2R(){
- const{P,s,now,setSheet,openLearn,openShelf,setTab,setQiblaOpen}=useContext(Ctx),st=pst(s.loc,new Date(now)),{next,cur,T:TM}=st,on=(cur||next).n;
- const ref=reflectionFor(new Date(now)),url=SRC_URL(ref.src),q=Math.round(qibla(s.loc));
+ const{P,s,now,setSheet,openLearn,openShelf,setTab,setQiblaOpen}=useContext(Ctx),d=new Date(now),st=pst(s.loc,d),{next,cur,T:TM}=st,on=(cur||next).n;
+ const ref=reflectionFor(d),url=SRC_URL(ref.src),q=Math.round(qibla(s.loc)),hj=hijri(d);
+ const Journey=({img,eyebrow,t,line,go})=><Pressable accessibilityRole="button" accessibilityLabel={`${t}. ${line}`} onPress={()=>{haptic.tap();go()}} style={{flex:1}}>
+  <Photo2 src={img} h={176}/>
+  <Eyebrow2 style={{marginTop:14}}>{eyebrow}</Eyebrow2>
+  <T serif style={{fontSize:21,lineHeight:26,marginTop:4}}>{t}</T>
+  <M style={{fontSize:13,lineHeight:19,marginTop:3}}>{line}</M>
+ </Pressable>;
  return<View style={{marginHorizontal:2}}>
   <View style={{flexDirection:'row',justifyContent:'space-between',alignItems:'center'}}><R2RLogo/><ThemeToggle/></View>
-  <Pressable accessibilityRole="button" accessibilityLabel="Change your name" onPress={()=>setSheet('name')} style={{alignSelf:'flex-start',minHeight:36,justifyContent:'flex-end',marginTop:22}}><T style={{color:P.clay,fontWeight:'600',fontSize:14}}>Assalāmu ʿalaykum{s.name?`, ${s.name}`:''}</T></Pressable>
-  <T serif style={{fontSize:32,lineHeight:38,marginTop:2}}>Welcome home.</T>
-  <M style={{fontSize:15,lineHeight:22,marginTop:4}}>Wherever you are on your journey, you’re in the right place.</M>
 
-  <View style={{flexDirection:'row',gap:12,marginTop:22}}>
-   {[{t:'New to Islam',d:'Start your step-by-step path',ic:'leaf-outline',c:PASTEL[0],go:()=>openLearn('path')},
-     {t:'Soul searching',d:'Big questions, honest answers',ic:'compass-outline',c:PASTEL[4],go:()=>openShelf('soul')}].map(b=>
-    <Pressable key={b.t} accessibilityRole="button" accessibilityLabel={`${b.t}. ${b.d}`} onPress={()=>{haptic.tap();b.go()}} style={{flex:1,minHeight:150,borderRadius:22,padding:16,backgroundColor:pastel(b.c,P),justifyContent:'space-between'}}>
-     <View style={{width:40,height:40,borderRadius:20,backgroundColor:P.isDark?'rgba(255,255,255,.1)':'rgba(255,255,255,.7)',alignItems:'center',justifyContent:'center'}}><Ic n={b.ic} s={20} c={P.isDark?P.ink:R2R.red}/></View>
-     <View><T serif style={{fontSize:19,lineHeight:24,color:P.isDark?P.ink:pastelInk}}>{b.t}</T><T style={{fontSize:13,lineHeight:18,marginTop:3,color:P.isDark?P.mut:'#5E524B'}}>{b.d}</T></View>
-    </Pressable>)}
-  </View>
-
-  <SectionHead title="Prayer times" sub={`${s.loc.name} · ${new Date(now).toLocaleDateString('en-GB',{weekday:'long',day:'numeric',month:'long'})}`}/>
-  <ListCard>
-   <Pressable accessibilityRole="button" accessibilityLabel={`Next: ${next.n} at ${fmt(next.t)}, in ${dur(next.t-now)}. Open Worship`} onPress={()=>setTab('worship')} style={{flexDirection:'row',alignItems:'center',gap:14,padding:16,backgroundColor:tint(P.clay,P.isDark?.16:.06)}}>
-    <View style={{flex:1}}><Label style={{color:P.clay}}>Next prayer</Label><T serif style={{fontSize:24,lineHeight:30,marginTop:2}}>{next.n} · {fmt(next.t)}</T><M style={{fontSize:13}}>in {dur(next.t-now)}</M></View>
-    <Pressable accessibilityRole="button" accessibilityLabel={`Qibla, ${q} degrees from north`} onPress={()=>{haptic.tap();setQiblaOpen(true)}} style={{alignItems:'center',justifyContent:'center',width:76,height:76,borderRadius:38,borderWidth:1,borderColor:P.line,backgroundColor:P.card}}>
-     <Ic n="compass-outline" s={22} c={P.clay}/><T style={{fontSize:12,fontWeight:'700',marginTop:2}}>Qibla</T><M style={{fontSize:11}}>{q}°</M>
-    </Pressable>
+  <View style={{marginTop:38}}>
+   <M style={{fontSize:13,letterSpacing:.3}}>{d.toLocaleDateString('en-GB',{weekday:'long',day:'numeric',month:'long'})}{hj?`  ·  ${hj}`:''}</M>
+   <Pressable accessibilityRole="button" accessibilityLabel="Change your name" onPress={()=>setSheet('name')} style={{alignSelf:'flex-start'}}>
+    <T serif style={{fontSize:40,lineHeight:46,marginTop:10,letterSpacing:-1}}>Assalāmu ʿalaykum{s.name?`,\n${s.name}.`:'.'}</T>
    </Pressable>
-   <View style={{flexDirection:'row',paddingVertical:12,paddingHorizontal:6}}>
-    {ORDER.map(n=>{const hi=n===on;return<View key={n} style={{flex:1,alignItems:'center',paddingVertical:6,borderRadius:14,backgroundColor:hi?tint(P.clay,P.isDark?.2:.08):'transparent'}}>
-     <M style={{fontSize:12,color:hi?P.clay:P.mut,fontWeight:hi?'700':'500'}}>{n}</M>
-     <T style={{fontSize:15,fontWeight:hi?'700':'500',marginTop:2,fontVariant:['tabular-nums']}}>{fmt(TM[n])}</T>
-    </View>})}
-   </View>
-  </ListCard>
-
-  <SectionHead title="Daily reflection"/>
-  <View style={{borderRadius:22,padding:20,backgroundColor:pastel(PASTEL[5],P)}}>
-   <Ic n="sparkles-outline" s={18} c={P.isDark?P.ink:R2R.red}/>
-   <T serif style={{fontSize:21,lineHeight:30,marginTop:10,color:P.isDark?P.ink:pastelInk}}>“{rich(ref.q)}”</T>
-   <Pressable disabled={!url} accessibilityRole="link" onPress={()=>url&&Linking.openURL(url).catch(()=>{})} hitSlop={8} style={{alignSelf:'flex-start',marginTop:12}}><T style={{fontSize:13,fontWeight:'600',color:P.isDark?P.mut:'#6B5B50'}}>{ref.src}{url?'  ↗':''}</T></Pressable>
+   <T style={{fontSize:16,lineHeight:24,marginTop:12,color:P.mut,maxWidth:340}}>Welcome home. Wherever you are on your journey, you’re in the right place.</T>
   </View>
 
-  <SectionHead title="Revert 2 Reality" sub={R2R_INFO.tagline}/>
-  <ListCard>
+  <SectionHead title="Where would you like to begin?"/>
+  <View style={{flexDirection:'row',gap:14}}>
+   <Journey img={IMG.path} eyebrow="NEW TO ISLAM" t="Your first steps" line="A gentle path, one short lesson at a time" go={()=>openLearn('path')}/>
+   <Journey img={IMG.soul} eyebrow="SOUL SEARCHING" t="Big questions" line="Honest answers on God, purpose and faith" go={()=>openShelf('soul')}/>
+  </View>
+
+  <SectionHead title="Today’s prayers" sub={s.loc.name} right={<Pressable accessibilityRole="button" accessibilityLabel={`Qibla, ${q} degrees from north`} onPress={()=>{haptic.tap();setQiblaOpen(true)}} hitSlop={8} style={{flexDirection:'row',alignItems:'center',gap:6,height:36,paddingHorizontal:12,borderRadius:18,borderWidth:1,borderColor:P.line}}><Ic n="compass-outline" s={16} c={P.clay}/><T style={{fontSize:13,fontWeight:'600'}}>Qibla {q}°</T></Pressable>}/>
+  <Pressable accessibilityRole="button" accessibilityLabel={`Next: ${next.n} at ${fmt(next.t)}, in ${dur(next.t-now)}. Open Worship`} onPress={()=>setTab('worship')}>
+   <View style={{flexDirection:'row',alignItems:'baseline',gap:12}}>
+    <T serif style={{fontSize:48,lineHeight:54,letterSpacing:-1.2,fontVariant:['tabular-nums']}}>{fmt(next.t)}</T>
+    <View><T style={{fontSize:16,fontWeight:'600'}}>{next.n}</T><M style={{fontSize:13}}>in {dur(next.t-now)}</M></View>
+   </View>
+  </Pressable>
+  <View style={{flexDirection:'row',marginTop:20}}>
+   {ORDER.map((n,i)=>{const hi=n===on;return<View key={n} style={{flex:1,alignItems:'center'}}>
+    <View style={{alignSelf:'stretch',flexDirection:'row',alignItems:'center'}}><View style={{flex:1,height:1,backgroundColor:i?P.line:'transparent'}}/><View style={{width:hi?11:7,height:hi?11:7,borderRadius:6,backgroundColor:hi?P.clay:P.bg,borderWidth:hi?0:1.5,borderColor:P.mut}}/><View style={{flex:1,height:1,backgroundColor:i<4?P.line:'transparent'}}/></View>
+    <T style={{fontSize:12,marginTop:10,color:hi?P.clay:P.mut,fontWeight:hi?'700':'500'}}>{n}</T>
+    <T style={{fontSize:14,marginTop:2,fontWeight:hi?'700':'400',fontVariant:['tabular-nums']}}>{fmt(TM[n])}</T>
+   </View>})}
+  </View>
+
+  <View style={{marginTop:52,alignItems:'center',paddingHorizontal:8}}>
+   <Star8 size={18} color={P.clay}/>
+   <Eyebrow2 style={{marginTop:12}}>REFLECTION FOR TODAY</Eyebrow2>
+   <T serif style={{fontSize:25,lineHeight:36,marginTop:14,textAlign:'center',letterSpacing:-.3}}>“{rich(ref.q)}”</T>
+   <Pressable disabled={!url} accessibilityRole="link" onPress={()=>url&&Linking.openURL(url).catch(()=>{})} hitSlop={8} style={{marginTop:14}}><M style={{fontSize:13,fontWeight:'600'}}>{ref.src}</M></Pressable>
+  </View>
+
+  <SectionHead title="You’re not on your own" sub="Revert 2 Reality has supported reverts since 1997."/>
+  <Photo2 src={IMG.community} h={190} label="Reverts sharing a meal together"/>
+  <View style={{marginTop:8}}>
    <Row first icon="globe-outline" title={R2R_INFO.siteLabel} sub="Events, classes and support" onPress={()=>Linking.openURL(R2R_INFO.site).catch(()=>{})}/>
    <Row icon="mail-outline" title={R2R_INFO.email} sub="Questions, or just to talk" onPress={()=>Linking.openURL(`mailto:${R2R_INFO.email}`).catch(()=>{})}/>
    <Row icon="call-outline" title={R2R_INFO.phone} sub="Call or WhatsApp the team" onPress={()=>Linking.openURL(R2R_INFO.tel).catch(()=>{})}/>
-   <Row icon="gift-outline" title={s.order?'Welcome pack requested':'Your free welcome pack'} sub="A Qur’an, prayer mat and guides" onPress={()=>!s.order&&setSheet('order')}/>
-   <View style={{flexDirection:'row',gap:10,padding:14,borderTopWidth:1,borderColor:P.line}}>
-    {R2R_INFO.social.map(([ic,u])=><Pressable key={u} accessibilityRole="link" accessibilityLabel={ic.replace('logo-','')} onPress={()=>Linking.openURL(u).catch(()=>{})} style={{width:44,height:44,borderRadius:22,borderWidth:1,borderColor:P.line,alignItems:'center',justifyContent:'center'}}><Ic n={ic} s={19} c={P.clay}/></Pressable>)}
-   </View>
-  </ListCard>
-  <View style={{height:24}}/>
+   <Row icon="gift-outline" title={s.order?'Welcome pack requested':'Your free welcome pack'} sub="A Qur’an, prayer mat and gentle guides" onPress={()=>!s.order&&setSheet('order')}/>
+  </View>
+  <View style={{flexDirection:'row',justifyContent:'center',gap:12,marginTop:18}}>
+   {R2R_INFO.social.map(([ic,u])=><Pressable key={u} accessibilityRole="link" accessibilityLabel={ic.replace('logo-','')} onPress={()=>Linking.openURL(u).catch(()=>{})} style={{width:44,height:44,borderRadius:22,borderWidth:1,borderColor:P.line,alignItems:'center',justifyContent:'center'}}><Ic n={ic} s={18} c={P.ink}/></Pressable>)}
+  </View>
+  <M style={{fontSize:12,textAlign:'center',marginTop:14,marginBottom:20}}>{R2R_INFO.name} · {R2R_INFO.tagline}</M>
  </View>
 }
 function QiblaSheet({open,close}){return<Sheet open={open} onClose={close}><Qibla/><View style={{height:12}}/></Sheet>}
 
 /* ---------- Worship ---------- */
-const PRAYER_ICON={Fajr:'partly-sunny-outline',Dhuhr:'sunny-outline',Asr:'sunny-outline',Maghrib:'cloudy-night-outline',Isha:'moon-outline'};
 function Worship(){
  const{P,s,now,openGuide}=useContext(Ctx),st=pst(s.loc,new Date(now)),on=(st.cur||st.next).n;
  return<View style={{marginHorizontal:2}}>
-  <PageHead kicker="Step by step" title="Worship" sub="Wudu and the five daily prayers, the way you’d be shown in person."/>
+  <PageHead kicker="Step by step" title="Worship" sub="Wudu and the five daily prayers, shown the way a friend would teach you."/>
+  <Photo2 src={IMG.worship} h={240} style={{marginTop:24}} label="A man raising his hands to begin the prayer"/>
+
   <SectionHead title="Before you pray"/>
-  <ListCard><Row first icon="water-outline" color={PASTEL[3]} title="How to make wudu" sub="8 steps · about 3 min" onPress={()=>openGuide('wudhu')}/></ListCard>
-  <SectionHead title="How to pray" sub="Pick a prayer to be walked through it"/>
-  <ListCard>{ORDER.map((n,i)=><Row key={n} first={!i} icon={PRAYER_ICON[n]} color={PASTEL[i]} title={`How to pray ${n}`} sub={`${RK[n]} units${n===on?' · next up':''}`} onPress={()=>openGuide('salah',n)}/>)}</ListCard>
-  <SectionHead title="Prayer times"/>
-  <Prayer compact/>
+  <Pressable accessibilityRole="button" accessibilityLabel="How to make wudu. 8 steps, about 3 minutes" onPress={()=>{haptic.tap();openGuide('wudhu')}} style={{flexDirection:'row',alignItems:'center',gap:16}}>
+   <Photo2 src={IMG.wudu} h={96} style={{width:96,borderRadius:18}}/>
+   <View style={{flex:1}}><Eyebrow2>WUDU</Eyebrow2><T serif style={{fontSize:21,lineHeight:26,marginTop:3}}>How to make wudu</T><M style={{fontSize:13,marginTop:2}}>8 steps · about 3 minutes</M></View>
+   <Ic n="arrow-forward" s={16} c={P.mut}/>
+  </Pressable>
+
+  <SectionHead title="How to pray" sub="Choose a prayer and be walked through it, unit by unit."/>
+  <Rule/>
+  {ORDER.map((n,i)=><Row key={n} first serif lead={String(i+1).padStart(2,'0')} title={`How to pray ${n}`} sub={`${RK[n]} units · ${fmt(st.T[n])}${n===on?' · next up':''}`} onPress={()=>openGuide('salah',n)}/>).reduce((a,x,i)=>i?[...a,<Rule key={'r'+i}/>,x]:[x],[])}
+  <Rule/>
+
+  <Fold title="Prayer times & qibla" sub={`${s.loc.name} · reminders`}><Prayer compact/></Fold>
+  <View style={{height:24}}/>
  </View>
 }
 
 /* ---------- Devotions ---------- */
-/* Hexagon tile, drawn with SVG so it scales cleanly; the title sits in the middle. */
-function HexTile({w,color,icon,label,onPress,P}){
+function HexTile({w,color,label,n,onPress,P}){
  const h=Math.round(w*1.1547);
  return<Pressable accessibilityRole="button" accessibilityLabel={label} onPress={onPress} style={{width:w,height:h,alignItems:'center',justifyContent:'center'}}>
-  <Svg width={w} height={h} viewBox="0 0 100 115.47" style={{position:'absolute'}}><Path d="M50 2 L97 29.4 L97 86.1 L50 113.5 L3 86.1 L3 29.4 Z" fill={pastel(color,P)} stroke={P.isDark?'rgba(255,255,255,.08)':'rgba(52,44,39,.06)'} strokeWidth="1.5" strokeLinejoin="round"/></Svg>
-  <Ic n={icon} s={20} c={P.isDark?P.ink:pastelInk}/>
-  <T numberOfLines={3} style={{fontSize:13,lineHeight:16,fontWeight:'600',textAlign:'center',marginTop:6,paddingHorizontal:w*.16,color:P.isDark?P.ink:pastelInk}}>{label}</T>
+  <Svg width={w} height={h} viewBox="0 0 100 115.47" style={{position:'absolute'}}><Path d="M50 2 L97 29.4 L97 86.1 L50 113.5 L3 86.1 L3 29.4 Z" fill={pastel(color,P)} strokeLinejoin="round"/></Svg>
+  <T style={{fontSize:11,fontWeight:'700',letterSpacing:1,color:P.isDark?P.mut:'#8A7A70'}}>{n}</T>
+  <T serif numberOfLines={3} style={{fontSize:14,lineHeight:17,textAlign:'center',marginTop:4,paddingHorizontal:w*.17,color:P.isDark?P.ink:pastelInk}}>{label}</T>
+ </Pressable>
+}
+function FeatureArticle({id,eyebrow}){
+ const{P,openArticle}=useContext(Ctx),a=articleById(id),img=ARTICLE_IMG[id];
+ return<Pressable accessibilityRole="button" accessibilityLabel={`${a.title}. ${a.sub}. Article, ${a.mins} minutes`} onPress={()=>{haptic.tap();openArticle(id)}}>
+  {img?<Photo2 src={img} h={200}/>:null}
+  <Eyebrow2 style={{marginTop:img?16:0}}>{eyebrow||`ARTICLE · ${a.mins} MIN`}</Eyebrow2>
+  <View style={{flexDirection:'row',alignItems:'flex-end',gap:12}}><View style={{flex:1}}><T serif style={{fontSize:24,lineHeight:30,marginTop:4}}>{a.title}</T><M style={{fontSize:14,lineHeight:20,marginTop:3}}>{a.sub}</M></View><View style={{width:40,height:40,borderRadius:20,borderWidth:1,borderColor:P.line,alignItems:'center',justifyContent:'center'}}><Ic n="arrow-forward" s={16} c={P.ink}/></View></View>
  </Pressable>
 }
 function Devotions(){
- const{P,s,up,openArticle}=useContext(Ctx),{width}=useWindowDimensions(),[sheet,setSheet]=useState(null),[more,setMore]=useState(false);
+ const{P,s,up}=useContext(Ctx),{width}=useWindowDimensions(),[sheet,setSheet]=useState(null),[more,setMore]=useState(false);
  const shape=s.duaShape||'rect',inner=Math.min(width,600)-40,hexW=Math.floor((inner-16)/3);
  const openDua=d=>{haptic.tap();setSheet({kind:'daily',item:{title:d.label,sub:'Daily dua',ids:[d.id]}})};
- const ArticleBox=({id,icon})=>{const a=articleById(id);return<Pressable accessibilityRole="button" accessibilityLabel={`${a.title}. ${a.sub}. Article, ${a.mins} minutes`} onPress={()=>{haptic.tap();openArticle(id)}} style={{flexDirection:'row',alignItems:'center',gap:14,padding:16,borderRadius:20,backgroundColor:pastel(a.color,P)}}>
-  <View style={{width:44,height:44,borderRadius:14,backgroundColor:P.isDark?'rgba(255,255,255,.1)':'rgba(255,255,255,.75)',alignItems:'center',justifyContent:'center'}}><Ic n={icon} s={21} c={P.isDark?P.ink:R2R.red}/></View>
-  <View style={{flex:1}}><T raw style={{fontSize:11,fontWeight:'700',letterSpacing:1,color:P.isDark?P.mut:'#6B5B50'}}>ARTICLE · {a.mins} MIN</T><T serif style={{fontSize:18,lineHeight:23,marginTop:2,color:P.isDark?P.ink:pastelInk}}>{a.title}</T><T style={{fontSize:13,marginTop:1,color:P.isDark?P.mut:'#5E524B'}}>{a.sub}</T></View>
-  <Ic n="arrow-forward" s={17} c={P.isDark?P.ink:pastelInk}/>
- </Pressable>};
- const shapeToggle=<View style={{flexDirection:'row',backgroundColor:P.soft,borderRadius:99,padding:3}}>{[['rect','square-outline','Rectangles'],['hex','prism-outline','Hexagons']].map(([k,ic,l])=><Pressable key={k} accessibilityRole="button" accessibilityLabel={`Show as ${l.toLowerCase()}`} accessibilityState={{selected:shape===k}} onPress={()=>{haptic.select();up({duaShape:k})}} style={{width:40,height:32,borderRadius:99,alignItems:'center',justifyContent:'center',backgroundColor:shape===k?P.card:'transparent'}}><Ic n={ic} s={16} c={shape===k?P.clay:P.mut}/></Pressable>)}</View>;
- const feelings=more?FEELINGS:FEELINGS.slice(0,8);
+ const shapeToggle=<View style={{flexDirection:'row',borderRadius:99,borderWidth:1,borderColor:P.line,padding:3}}>{[['rect','square-outline','Rectangles'],['hex','prism-outline','Hexagons']].map(([k,ic,l])=><Pressable key={k} accessibilityRole="button" accessibilityLabel={`Show as ${l.toLowerCase()}`} accessibilityState={{selected:shape===k}} onPress={()=>{haptic.select();up({duaShape:k})}} style={{width:38,height:30,borderRadius:99,alignItems:'center',justifyContent:'center',backgroundColor:shape===k?tint(P.clay,.1):'transparent'}}><Ic n={ic} s={15} c={shape===k?P.clay:P.mut}/></Pressable>)}</View>;
+ const feelings=more?FEELINGS:FEELINGS.slice(0,6);
  return<View style={{marginHorizontal:2}}>
-  <PageHead kicker="Dua & remembrance" title="Devotions" sub="Words to call on Allah, for every moment of the day."/>
-  <View style={{marginTop:22}}><ArticleBox id="how-dua" icon="hand-left-outline"/></View>
+  <PageHead kicker="Dua & remembrance" title="Devotions" sub="Words to call on Allah, for every moment of your day."/>
+  <View style={{marginTop:26}}><FeatureArticle id="how-dua" eyebrow="START HERE · 4 MIN READ"/></View>
 
-  <SectionHead title="Daily duas" sub="The eight to learn first" right={shapeToggle}/>
+  <SectionHead title="Daily duas" sub="The eight to learn first, from waking to sleep." right={shapeToggle}/>
   {shape==='hex'?<View style={{flexDirection:'row',flexWrap:'wrap',justifyContent:'center',columnGap:8,rowGap:-Math.round(hexW*.2)}}>
-   {DAILY_DUAS.map((d,i)=><View key={d.id} style={{marginLeft:Math.floor(i/3)%2&&i%3===0?hexW/2+4:0}}><HexTile w={hexW} color={d.color} icon={d.icon} label={d.label} P={P} onPress={()=>openDua(d)}/></View>)}
+   {DAILY_DUAS.map((d,i)=><View key={d.id} style={{marginLeft:Math.floor(i/3)%2&&i%3===0?hexW/2+4:0}}><HexTile w={hexW} n={String(i+1).padStart(2,'0')} color={PASTEL[i]} label={d.label} P={P} onPress={()=>openDua(d)}/></View>)}
   </View>
   :<View style={{flexDirection:'row',flexWrap:'wrap',justifyContent:'space-between',rowGap:10}}>
-   {DAILY_DUAS.map(d=><Pressable key={d.id} accessibilityRole="button" accessibilityLabel={d.label} onPress={()=>openDua(d)} style={{width:'48.5%',minHeight:96,borderRadius:18,padding:14,backgroundColor:pastel(d.color,P),justifyContent:'space-between'}}>
-    <Ic n={d.icon} s={20} c={P.isDark?P.ink:pastelInk}/><T style={{fontSize:15,lineHeight:19,fontWeight:'600',marginTop:10,color:P.isDark?P.ink:pastelInk}}>{d.label}</T>
+   {DAILY_DUAS.map((d,i)=><Pressable key={d.id} accessibilityRole="button" accessibilityLabel={d.label} onPress={()=>openDua(d)} style={{width:'48.5%',minHeight:104,borderRadius:18,padding:16,backgroundColor:pastel(PASTEL[i],P),justifyContent:'space-between'}}>
+    <T style={{fontSize:11,fontWeight:'700',letterSpacing:1,color:P.isDark?P.mut:'#8A7A70'}}>{String(i+1).padStart(2,'0')}</T>
+    <T serif style={{fontSize:17,lineHeight:22,marginTop:14,color:P.isDark?P.ink:pastelInk}}>{d.label}</T>
    </Pressable>)}
   </View>}
 
-  <View style={{marginTop:26}}><ArticleBox id="best-times" icon="time-outline"/></View>
+  <View style={{marginTop:44}}><FeatureArticle id="best-times"/></View>
 
-  <SectionHead title="How are you feeling?" sub="Duas for what’s on your heart"/>
-  <View style={{flexDirection:'row',flexWrap:'wrap',justifyContent:'space-between',rowGap:10}}>
-   {feelings.map((f,i)=><Pressable key={f.id} accessibilityRole="button" accessibilityLabel={`${f.label}. ${f.line}`} onPress={()=>{haptic.tap();setSheet({kind:'feeling',item:f})}} style={{width:'48.5%',minHeight:96,borderRadius:18,padding:14,backgroundColor:pastel(PASTEL[(i*3)%8],P),justifyContent:'space-between'}}>
-    <T raw style={{fontSize:11,fontWeight:'700',letterSpacing:.8,color:P.isDark?P.mut:'#6B5B50'}}>I AM FEELING</T><View style={{marginTop:10}}><T serif style={{fontSize:19,lineHeight:24,color:P.isDark?P.ink:pastelInk}}>{f.label}</T><T numberOfLines={1} style={{fontSize:12,marginTop:1,color:P.isDark?P.mut:'#5E524B'}}>{f.line}</T></View>
+  <SectionHead title="How are you feeling?" sub="Duas for what’s on your heart."/>
+  <View style={{flexDirection:'row',flexWrap:'wrap',gap:8}}>
+   {feelings.map(f=><Pressable key={f.id} accessibilityRole="button" accessibilityLabel={`I am feeling ${f.label}. ${f.line}`} onPress={()=>{haptic.tap();setSheet({kind:'feeling',item:f})}} style={({pressed})=>({paddingHorizontal:16,height:44,borderRadius:22,borderWidth:1,borderColor:P.line,justifyContent:'center',backgroundColor:pressed?P.soft:'transparent'})}>
+    <T serif style={{fontSize:16}}>{f.label}</T>
    </Pressable>)}
+   <Pressable accessibilityRole="button" accessibilityState={{expanded:more}} onPress={()=>{haptic.select();setMore(!more)}} style={{paddingHorizontal:16,height:44,borderRadius:22,justifyContent:'center',flexDirection:'row',alignItems:'center',gap:6,backgroundColor:tint(P.clay,P.isDark?.18:.08)}}>
+    <T style={{fontSize:14,fontWeight:'600',color:P.clay}}>{more?'Fewer':`${FEELINGS.length-6} more`}</T><Ic n={more?'remove':'add'} s={15} c={P.clay}/>
+   </Pressable>
   </View>
-  <Pressable accessibilityRole="button" onPress={()=>{haptic.select();setMore(!more)}} style={{marginTop:12,minHeight:44,alignSelf:'center',paddingHorizontal:18,borderRadius:99,borderWidth:1,borderColor:P.line,alignItems:'center',justifyContent:'center',flexDirection:'row',gap:6}}><T style={{fontSize:14,fontWeight:'600'}}>{more?'Show fewer':`All feelings · ${FEELINGS.length}`}</T><Ic n={more?'chevron-up':'chevron-down'} s={15} c={P.mut}/></Pressable>
 
-  <SectionHead title="Morning & evening" sub="The daily remembrance"/>
-  <ListCard>{ROUTINES.map((r,i)=><Row key={r.id} first={!i} icon={r.icon} color={PASTEL[(i+5)%8]} title={r.title} sub={`${r.duas.length} duas · ${r.sub}`} onPress={()=>setSheet({kind:'routine',item:r})}/>)}</ListCard>
-  <M style={{fontSize:12,lineHeight:18,textAlign:'center',marginTop:22,paddingHorizontal:16}}>Each dua lists its source so you can check it with a teacher.</M>
+  <Fold title="Morning & evening" count={`${ROUTINES.length} sets`} sub="The daily remembrance">
+   {ROUTINES.map((r,i)=><Row key={r.id} first={!i} serif title={r.title} sub={`${r.duas.length} duas · ${r.sub}`} onPress={()=>setSheet({kind:'routine',item:r})}/>)}
+  </Fold>
+  <M style={{fontSize:12,lineHeight:18,textAlign:'center',marginTop:24,paddingHorizontal:16}}>Every dua lists its source, so you can check it with a teacher.</M>
   <DuaSheet open={sheet} close={()=>setSheet(null)}/>
  </View>
 }
 
 /* ---------- Library ---------- */
+/* A cloth-bound book: deep colour, foil bands and a serif title running up the spine. */
 function BookSpine({a,i,onPress}){
- const{P}=useContext(Ctx),h=[176,160,184,168][i%4],w=[56,62,52,58][i%4];
- return<Pressable accessibilityRole="button" accessibilityLabel={`${a.title}. ${a.sub}`} onPress={onPress} style={{width:w,height:h,borderRadius:6,borderTopLeftRadius:4,borderBottomLeftRadius:4,backgroundColor:pastel(a.color,P),alignItems:'center',justifyContent:'center',overflow:'hidden',borderWidth:1,borderColor:P.isDark?'rgba(255,255,255,.06)':'rgba(52,44,39,.07)'}}>
-  <View style={{position:'absolute',top:12,left:0,right:0,height:2,backgroundColor:P.isDark?'rgba(255,255,255,.12)':'rgba(255,255,255,.8)'}}/>
-  <View style={{position:'absolute',bottom:12,left:0,right:0,height:2,backgroundColor:P.isDark?'rgba(255,255,255,.12)':'rgba(255,255,255,.8)'}}/>
-  <View style={{width:h-40,transform:[{rotate:'-90deg'}]}}><T numberOfLines={2} style={{fontSize:13,lineHeight:16,fontWeight:'700',textAlign:'center',color:P.isDark?P.ink:pastelInk}}>{rich(a.title)}</T></View>
+ const{P}=useContext(Ctx),h=[188,170,196,178,184][i%5],w=[54,60,50,58,56][i%5],c=CLOTH[(a.title.length+i)%CLOTH.length];
+ return<Pressable accessibilityRole="button" accessibilityLabel={`${a.title}. ${a.sub}`} onPress={onPress} style={({pressed})=>({width:w,height:h,borderTopLeftRadius:3,borderTopRightRadius:5,borderBottomRightRadius:5,borderBottomLeftRadius:3,backgroundColor:c,alignItems:'center',justifyContent:'center',overflow:'hidden',transform:[{translateY:pressed?-6:0}],transitionProperty:'transform',transitionDuration:'160ms',shadowColor:'#000',shadowOpacity:.18,shadowRadius:4,shadowOffset:{width:2,height:0}})}>
+  <View style={{position:'absolute',left:0,top:0,bottom:0,width:5,backgroundColor:'rgba(255,255,255,.08)'}}/>
+  <View style={{position:'absolute',right:0,top:0,bottom:0,width:4,backgroundColor:'rgba(0,0,0,.12)'}}/>
+  {[14,19,h-19,h-14].map(y=><View key={y} style={{position:'absolute',top:y,left:6,right:6,height:1,backgroundColor:'#D9B97A',opacity:.75}}/>)}
+  <View style={{width:h-58,transform:[{rotate:'-90deg'}]}}><T serif keep numberOfLines={2} style={{fontSize:13,lineHeight:16,textAlign:'center',color:'#F5EBDD',letterSpacing:.3}}>{rich(a.title)}</T></View>
  </Pressable>
 }
 function Library(){
  const{P,openArticle,openLearn,openShelf}=useContext(Ctx);
  return<View style={{marginHorizontal:2}}>
-  <PageHead kicker="Read & learn" title="Library" sub="Short reads on faith and life as a Muslim. Tap a book to open it."/>
-  {SHELVES.map(sh=><View key={sh.id} style={{marginTop:28}}>
-   <View style={{flexDirection:'row',alignItems:'flex-end',marginBottom:10}}><View style={{flex:1}}><T style={{fontSize:17,fontWeight:'700'}}>{sh.title}</T><M style={{fontSize:13}}>{sh.sub}</M></View><Pressable accessibilityRole="button" accessibilityLabel={`See all ${sh.title}`} onPress={()=>openShelf(sh.id)} hitSlop={8}><T style={{fontSize:13,fontWeight:'600',color:P.clay}}>See all</T></Pressable></View>
-   <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{alignItems:'flex-end',gap:6,paddingHorizontal:10}}>
-    {shelfArticles(sh.id).map((a,i)=><BookSpine key={a.id} a={a} i={i} onPress={()=>{haptic.tap();openArticle(a.id)}}/>)}
-   </ScrollView>
-   <View style={{height:10,borderRadius:3,backgroundColor:P.isDark?'#3A302B':'#EADFD4',marginTop:-1}}/>
-   <View style={{height:6,marginHorizontal:8,borderBottomLeftRadius:6,borderBottomRightRadius:6,backgroundColor:P.isDark?'#2B2420':'#F3ECE5'}}/>
+  <PageHead kicker="Read & learn" title="Library" sub="Short reads on faith and life as a Muslim. Take a book from the shelf."/>
+  {SHELVES.map(sh=><View key={sh.id} style={{marginTop:40}}>
+   <View style={{flexDirection:'row',alignItems:'flex-end',marginBottom:14}}><View style={{flex:1}}><T serif style={{fontSize:22,lineHeight:28}}>{sh.title}</T><M style={{fontSize:13,marginTop:2}}>{sh.sub}</M></View><Pressable accessibilityRole="button" accessibilityLabel={`See all ${sh.title}`} onPress={()=>openShelf(sh.id)} hitSlop={8}><T style={{fontSize:13,fontWeight:'600',color:P.clay}}>See all</T></Pressable></View>
+   <View style={{borderRadius:6,backgroundColor:P.isDark?'#241E1B':'#F7F2EC',paddingTop:18}}>
+    <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{alignItems:'flex-end',gap:4,paddingHorizontal:16}}>
+     {shelfArticles(sh.id).map((a,i)=><BookSpine key={a.id} a={a} i={i} onPress={()=>{haptic.tap();openArticle(a.id)}}/>)}
+    </ScrollView>
+    <View style={{height:12,backgroundColor:P.isDark?'#4A3A2E':'#C9A77F',borderBottomLeftRadius:3,borderBottomRightRadius:3}}/>
+    <View style={{height:5,marginHorizontal:6,backgroundColor:P.isDark?'#2E241D':'#A8865F',borderBottomLeftRadius:4,borderBottomRightRadius:4,opacity:.7}}/>
+   </View>
   </View>)}
 
-  <SectionHead title="All articles" sub={`${ARTICLES.filter(a=>a.shelf!=='dua').length} short reads`}/>
-  <View style={{gap:10}}>{ARTICLES.filter(a=>a.shelf!=='dua').map(a=><Pressable key={a.id} accessibilityRole="button" accessibilityLabel={`${a.title}. ${a.sub}. ${a.mins} minutes`} onPress={()=>{haptic.tap();openArticle(a.id)}} style={{flexDirection:'row',alignItems:'center',gap:14,padding:14,borderRadius:18,backgroundColor:P.card,borderWidth:1,borderColor:P.line}}>
-   <View style={{width:8,alignSelf:'stretch',borderRadius:4,backgroundColor:pastel(a.color,P)}}/>
-   <View style={{flex:1}}><T serif style={{fontSize:17,lineHeight:22}}>{rich(a.title)}</T><M style={{fontSize:13,marginTop:2}}>{a.sub} · {a.mins} min</M></View>
-   <Ic n="chevron-forward" s={17} c={P.mut}/>
-  </Pressable>)}</View>
+  <Fold title="All articles" count={`${ARTICLES.filter(a=>a.shelf!=='dua').length}`} sub="Every article in one list">
+   {ARTICLES.filter(a=>a.shelf!=='dua').map((a,i)=><Row key={a.id} first={!i} serif title={a.title} sub={`${a.sub} · ${a.mins} min`} onPress={()=>openArticle(a.id)}/>)}
+  </Fold>
 
   <SectionHead title="Keep learning"/>
-  <ListCard>
-   <Row first icon="map-outline" color={PASTEL[0]} title="Step-by-step path" sub="24 short lessons for new Muslims" onPress={()=>openLearn('path')}/>
-   <Row icon="play-circle-outline" color={PASTEL[3]} title="Video courses" sub="Tafsir and fiqh from trusted teachers" onPress={()=>openLearn('watch')}/>
-   <Row icon="chatbubbles-outline" color={PASTEL[4]} title="Ask a question" sub="Privately, no question too small" onPress={()=>openLearn('questions')}/>
-  </ListCard>
+  <Rule/>
+  <Row first serif lead="01" title="Step-by-step path" sub="24 short lessons for new Muslims" onPress={()=>openLearn('path')}/><Rule/>
+  <Row first serif lead="02" title="Video courses" sub="Tafsir and fiqh from trusted teachers" onPress={()=>openLearn('watch')}/><Rule/>
+  <Row first serif lead="03" title="Ask a question" sub="Privately, no question too small" onPress={()=>openLearn('questions')}/>
+  <Rule/>
   <View style={{height:24}}/>
  </View>
 }
 
-/* Article reader: plain white page, readable type, quotes link to their source. Listen reads it aloud. */
+/* Article reader: photo (or paper colour) up top, then readable type. Quotes link to their source. Listen reads it aloud. */
 function ArticleView({id,close}){
- const{P}=useContext(Ctx),ins=useSafeAreaInsets(),[talk,setTalk]=useState(false),a=id&&articleById(id);
+ const{P}=useContext(Ctx),ins=useSafeAreaInsets(),[talk,setTalk]=useState(false),a=id&&articleById(id),img=id&&ARTICLE_IMG[id];
  useEffect(()=>{setTalk(false);return()=>{Speech.stop()}},[id]);
  if(!a)return null;
  const text=[a.title,...a.body.map(b=>[b.h,b.p,b.q&&`${b.q} ${b.src}`,...(b.list||[])].filter(Boolean).join('. '))].join('. ').replace(/ﷺ/g,'peace be upon him');
  const listen=()=>{haptic.tap();if(talk){Speech.stop();setTalk(false);return}setTalk(true);Speech.speak(text,{language:'en-GB',rate:.95,onDone:()=>setTalk(false),onStopped:()=>setTalk(false),onError:()=>setTalk(false)})};
  const shut=()=>{Speech.stop();close()};
+ const btn={height:40,borderRadius:20,alignItems:'center',justifyContent:'center',backgroundColor:P.isDark?'rgba(29,24,22,.7)':'rgba(255,255,255,.92)'};
  return<Modal visible animationType="slide" onRequestClose={shut}>
   <View style={{flex:1,backgroundColor:P.bg}}>
    <StatusBar barStyle={P.isDark?'light-content':'dark-content'}/>
    <ScrollView contentContainerStyle={{paddingBottom:60+ins.bottom}} showsVerticalScrollIndicator={false}>
-    <View style={{backgroundColor:pastel(a.color,P),paddingTop:ins.top+12,paddingHorizontal:20,paddingBottom:26}}>
-     <View style={{flexDirection:'row',justifyContent:'space-between',alignItems:'center'}}>
-      <Pressable accessibilityRole="button" accessibilityLabel="Close article" onPress={shut} hitSlop={8} style={{width:42,height:42,borderRadius:21,backgroundColor:P.isDark?'rgba(255,255,255,.1)':'rgba(255,255,255,.8)',alignItems:'center',justifyContent:'center'}}><Ic n="chevron-down" s={22} c={P.isDark?P.ink:pastelInk}/></Pressable>
-      <Pressable accessibilityRole="button" accessibilityLabel={talk?'Stop reading aloud':'Listen to this article'} onPress={listen} style={{flexDirection:'row',alignItems:'center',gap:7,height:40,paddingHorizontal:14,borderRadius:20,backgroundColor:P.isDark?'rgba(255,255,255,.1)':'rgba(255,255,255,.8)'}}><Ic n={talk?'stop':'headset-outline'} s={17} c={P.isDark?P.ink:R2R.red}/><T style={{fontSize:14,fontWeight:'600',color:P.isDark?P.ink:pastelInk}}>{talk?'Stop':'Listen'}</T></Pressable>
-     </View>
-     <T raw style={{fontSize:11,fontWeight:'700',letterSpacing:1.2,marginTop:26,color:P.isDark?P.mut:'#6B5B50'}}>{a.shelf==='dua'?'DEVOTIONS':(SHELVES.find(x=>x.id===a.shelf)||{title:''}).title.toUpperCase()} · {a.mins} MIN READ</T>
-     <T serif style={{fontSize:32,lineHeight:38,marginTop:6,color:P.isDark?P.ink:pastelInk}}>{rich(a.title)}</T>
-     <T style={{fontSize:16,lineHeight:23,marginTop:6,color:P.isDark?P.mut:'#5E524B'}}>{rich(a.sub)}</T>
-    </View>
+    {img?<Image source={img} accessible={false} resizeMode="cover" style={{width:'100%',height:300+ins.top}}/>:<View style={{height:150+ins.top,backgroundColor:pastel(a.color,P)}}/>}
     <View style={{paddingHorizontal:22,maxWidth:640,width:'100%',alignSelf:'center'}}>
-     {a.body.map((b,i)=>{const url=b.src&&SRC_URL(b.src);return<View key={i} style={{marginTop:22}}>
-      {b.h?<T serif style={{fontSize:21,lineHeight:27,marginBottom:8}}>{b.h}</T>:null}
-      {b.p?<T style={{fontSize:17,lineHeight:27}}>{rich(b.p)}</T>:null}
-      {b.list?<View style={{gap:10,marginTop:b.p?10:0}}>{b.list.map((li,k)=><View key={k} style={{flexDirection:'row',gap:12}}><View style={{width:7,height:7,borderRadius:4,backgroundColor:P.clay,marginTop:10}}/><T style={{flex:1,fontSize:17,lineHeight:26}}>{rich(li)}</T></View>)}</View>:null}
-      {b.q?<View style={{borderLeftWidth:3,borderColor:P.clay,backgroundColor:tint(P.clay,P.isDark?.12:.05),borderRadius:14,borderTopLeftRadius:4,borderBottomLeftRadius:4,padding:16}}>
-       <T serif style={{fontSize:18,lineHeight:27,fontStyle:'italic'}}>“{rich(b.q)}”</T>
-       <Pressable disabled={!url} accessibilityRole="link" onPress={()=>url&&Linking.openURL(url).catch(()=>{})} hitSlop={8} style={{marginTop:8,alignSelf:'flex-start'}}><T style={{fontSize:13,fontWeight:'600',color:P.clay}}>{b.src}{url?'  ↗':''}</T></Pressable>
+     <Eyebrow2 style={{marginTop:28}}>{a.shelf==='dua'?'DEVOTIONS':(SHELVES.find(x=>x.id===a.shelf)||{title:''}).title.toUpperCase()} · {a.mins} MIN READ</Eyebrow2>
+     <T serif style={{fontSize:36,lineHeight:42,marginTop:10,letterSpacing:-.8}}>{rich(a.title)}</T>
+     <T style={{fontSize:17,lineHeight:25,marginTop:8,color:P.mut}}>{rich(a.sub)}</T>
+     <Rule style={{marginTop:24}}/>
+     {a.body.map((b,i)=>{const url=b.src&&SRC_URL(b.src);return<View key={i} style={{marginTop:24}}>
+      {b.h?<T serif style={{fontSize:22,lineHeight:28,marginBottom:8}}>{b.h}</T>:null}
+      {b.p?<T style={{fontSize:17,lineHeight:28}}>{rich(b.p)}</T>:null}
+      {b.list?<View style={{gap:12,marginTop:b.p?12:0}}>{b.list.map((li,k)=><View key={k} style={{flexDirection:'row',gap:14}}><T style={{fontSize:13,fontWeight:'700',color:P.clay,marginTop:4,width:18}}>{k+1}</T><T style={{flex:1,fontSize:17,lineHeight:27}}>{rich(li)}</T></View>)}</View>:null}
+      {b.q?<View style={{paddingVertical:8,paddingLeft:18,borderLeftWidth:2,borderColor:P.clay}}>
+       <T serif style={{fontSize:21,lineHeight:31,fontStyle:'italic'}}>“{rich(b.q)}”</T>
+       <Pressable disabled={!url} accessibilityRole="link" onPress={()=>url&&Linking.openURL(url).catch(()=>{})} hitSlop={8} style={{marginTop:10,alignSelf:'flex-start'}}><T style={{fontSize:13,fontWeight:'600',color:P.clay}}>{b.src}{url?'  ↗':''}</T></Pressable>
       </View>:null}
      </View>})}
-     <M style={{fontSize:13,lineHeight:19,marginTop:32,textAlign:'center'}}>Questions about this? Ask your local teacher, or email {R2R_INFO.email}.</M>
+     <Rule style={{marginTop:36}}/>
+     <M style={{fontSize:13,lineHeight:19,marginTop:18,textAlign:'center'}}>Questions about this? Ask your local teacher, or email {R2R_INFO.email}.</M>
     </View>
    </ScrollView>
+   <View style={{position:'absolute',top:ins.top+12,left:16,right:16,flexDirection:'row',justifyContent:'space-between'}}>
+    <Pressable accessibilityRole="button" accessibilityLabel="Close article" onPress={shut} hitSlop={8} style={[btn,{width:40}]}><Ic n="chevron-down" s={22} c={P.ink}/></Pressable>
+    <Pressable accessibilityRole="button" accessibilityLabel={talk?'Stop reading aloud':'Listen to this article'} onPress={listen} style={[btn,{flexDirection:'row',gap:7,paddingHorizontal:14}]}><Ic n={talk?'stop':'headset-outline'} s={17} c={P.clay}/><T style={{fontSize:14,fontWeight:'600'}}>{talk?'Stop':'Listen'}</T></Pressable>
+   </View>
   </View>
  </Modal>
 }
 function ShelfView({id,close,openArticle}){
  const{P}=useContext(Ctx),ins=useSafeAreaInsets(),sh=id&&SHELVES.find(x=>x.id===id);
  if(!sh)return null;
+ const list=shelfArticles(sh.id),lead=list.find(a=>ARTICLE_IMG[a.id]);
  return<Modal visible animationType="slide" onRequestClose={close}>
   <View style={{flex:1,backgroundColor:P.bg}}>
    <ScrollView contentContainerStyle={{paddingTop:ins.top+12,paddingHorizontal:20,paddingBottom:40+ins.bottom}}>
-    <Pressable accessibilityRole="button" accessibilityLabel="Close" onPress={close} hitSlop={8} style={{width:42,height:42,borderRadius:21,borderWidth:1,borderColor:P.line,alignItems:'center',justifyContent:'center'}}><Ic n="chevron-down" s={22} c={P.ink}/></Pressable>
-    <View style={{marginTop:18}}><PageHead title={sh.title} sub={sh.sub}/></View>
-    <View style={{gap:12,marginTop:22}}>{shelfArticles(sh.id).map(a=><Pressable key={a.id} accessibilityRole="button" accessibilityLabel={`${a.title}. ${a.sub}`} onPress={()=>{haptic.tap();openArticle(a.id)}} style={{borderRadius:20,padding:18,backgroundColor:pastel(a.color,P)}}>
-     <T raw style={{fontSize:11,fontWeight:'700',letterSpacing:1,color:P.isDark?P.mut:'#6B5B50'}}>{a.mins} MIN READ</T>
-     <T serif style={{fontSize:20,lineHeight:26,marginTop:4,color:P.isDark?P.ink:pastelInk}}>{rich(a.title)}</T>
-     <T style={{fontSize:14,marginTop:2,color:P.isDark?P.mut:'#5E524B'}}>{a.sub}</T>
-    </Pressable>)}</View>
+    <Pressable accessibilityRole="button" accessibilityLabel="Close" onPress={close} hitSlop={8} style={{width:40,height:40,borderRadius:20,borderWidth:1,borderColor:P.line,alignItems:'center',justifyContent:'center'}}><Ic n="chevron-down" s={22} c={P.ink}/></Pressable>
+    <View style={{marginTop:14}}><PageHead kicker={`${list.length} short reads`} title={sh.title} sub={sh.sub}/></View>
+    {lead&&<Photo2 src={ARTICLE_IMG[lead.id]} h={200} style={{marginTop:24}}/>}
+    <View style={{marginTop:18}}>{list.map((a,i)=><View key={a.id}>{i>0&&<Rule/>}<Row first serif lead={String(i+1).padStart(2,'0')} title={a.title} sub={`${a.sub} · ${a.mins} min`} onPress={()=>openArticle(a.id)}/></View>)}</View>
    </ScrollView>
   </View>
  </Modal>
 }
 
 /* ---------- Quran ---------- */
-function SurahBadge({n,on}){const{P}=useContext(Ctx);return<View style={{width:40,height:40,alignItems:'center',justifyContent:'center'}}><Svg width={40} height={40} viewBox="0 0 40 40" style={{position:'absolute'}}><Rect x="8" y="8" width="24" height="24" rx="4" fill="none" stroke={on?P.clay:P.line} strokeWidth="1.5"/><Rect x="8" y="8" width="24" height="24" rx="4" fill="none" stroke={on?P.clay:P.line} strokeWidth="1.5" rotation="45" origin="20,20"/></Svg><T style={{fontSize:12,fontWeight:'700',color:on?P.clay:P.ink}}>{n}</T></View>}
+function SurahBadge({n,on}){const{P}=useContext(Ctx);return<View style={{width:40,height:40,alignItems:'center',justifyContent:'center'}}><Svg width={40} height={40} viewBox="0 0 40 40" style={{position:'absolute'}}><Rect x="9" y="9" width="22" height="22" rx="3" fill="none" stroke={on?P.clay:P.line} strokeWidth="1.2"/><Rect x="9" y="9" width="22" height="22" rx="3" fill="none" stroke={on?P.clay:P.line} strokeWidth="1.2" rotation="45" origin="20,20"/></Svg><T style={{fontSize:12,fontWeight:'600',color:on?P.clay:P.ink}}>{n}</T></View>}
+function SurahRow({x,on,first,onPress}){
+ const{P}=useContext(Ctx);
+ return<Pressable noScale accessibilityRole="button" accessibilityLabel={`Surah ${x.n}, ${x.name}, ${x.en}, ${x.ayahs} verses`} onPress={onPress} style={({pressed})=>({flexDirection:'row',alignItems:'center',gap:12,paddingVertical:12,borderTopWidth:first?0:StyleSheet.hairlineWidth*2,borderColor:P.line,opacity:pressed?.6:1})}>
+  <SurahBadge n={x.n} on={on}/>
+  <View style={{flex:1}}><T serif style={{fontSize:18,lineHeight:23}}>{x.name}</T><M style={{fontSize:12,marginTop:1}}>{x.en} · {x.ayahs} verses</M></View>
+  <T style={{fontFamily:ARABIC_FONT,fontSize:21,lineHeight:34,color:P.clay}}>{x.ar}</T>
+ </Pressable>
+}
 function QuranTab(){
- const{P,s}=useContext(Ctx),[q,setQ]=useState(''),[story,setStory]=useState(null),[surah,setSurah]=useState(null);
- const ql=q.trim().toLowerCase().replace(/[ʿʾ’'\-\s]/g,'');
+ const{P,s}=useContext(Ctx),[q,setQ]=useState(''),[story,setStory]=useState(null),[surah,setSurah]=useState(null),[all,setAll]=useState(false);
  const norm=x=>x.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[ʿʾ’'\-\s]/g,'');
- const list=ql?SURAHS.filter(x=>String(x.n)===ql||norm(x.name).includes(norm(ql))||norm(x.en).includes(norm(ql))):SURAHS;
- const last=s.lastSurah&&SURAHS[s.lastSurah-1];
+ const ql=norm(q.trim());
+ const list=ql?SURAHS.filter(x=>String(x.n)===ql||norm(x.name).includes(ql)||norm(x.en).includes(ql)):all?SURAHS:SURAHS.slice(0,12);
+ const last=s.lastSurah&&SURAHS[s.lastSurah-1],open=n=>{haptic.tap();setSurah(n)};
  return<View style={{marginHorizontal:2}}>
   <PageHead kicker="Read · Listen · Reflect" title="The Quran" sub="All 114 surahs in Arabic, transliteration and English, with audio."/>
-  {last&&<Pressable accessibilityRole="button" accessibilityLabel={`Continue reading ${last.name}`} onPress={()=>{haptic.tap();setSurah(last.n)}} style={{flexDirection:'row',alignItems:'center',gap:14,marginTop:20,padding:16,borderRadius:20,backgroundColor:P.clay}}>
-   <Ic n="bookmark" s={20} c="#fff"/><View style={{flex:1}}><T keep style={{fontSize:12,fontWeight:'700',letterSpacing:.8,color:'#FFFFFFCC'}}>CONTINUE READING</T><T keep serif style={{fontSize:19,color:'#fff',marginTop:2}}>{last.n}. {last.name}</T></View><Ic n="arrow-forward" s={18} c="#fff"/>
+  <Photo2 src={IMG.quran} h={220} style={{marginTop:24}} label="A Quran resting on a wooden stand in a sunlit room"/>
+  {last&&<Pressable accessibilityRole="button" accessibilityLabel={`Continue reading ${last.name}`} onPress={()=>open(last.n)} style={{flexDirection:'row',alignItems:'center',gap:14,marginTop:18,paddingVertical:14,paddingHorizontal:18,borderRadius:99,backgroundColor:P.clay}}>
+   <Ic n="bookmark" s={18} c="#fff"/><View style={{flex:1}}><T keep style={{fontSize:15,fontWeight:'600',color:'#fff'}}>Continue · {last.name}</T></View><Ic n="arrow-forward" s={17} c="#fff"/>
   </Pressable>}
 
-  <SectionHead title="Stories from the Quran" sub="Read along, or listen"/>
-  <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{gap:12,paddingRight:8}}>
-   {STORIES.map(x=><Pressable key={x.id} accessibilityRole="button" accessibilityLabel={`${x.title}. ${x.meta}`} onPress={()=>{haptic.tap();setStory(x)}} style={{width:168,borderRadius:20,overflow:'hidden',backgroundColor:P.card,borderWidth:1,borderColor:P.line}}>
-    <Image source={x.image} accessible={false} style={{width:'100%',height:112}} resizeMode="cover"/>
-    <View style={{padding:12}}><T serif numberOfLines={2} style={{fontSize:16,lineHeight:20}}>{x.title}</T><View style={{flexDirection:'row',alignItems:'center',gap:6,marginTop:6}}><Ic n="book-outline" s={13} c={P.clay}/><M style={{fontSize:12}}>Read</M><Ic n="headset-outline" s={13} c={P.clay}/><M style={{fontSize:12}}>Listen</M></View></View>
+  <SectionHead title="Start with these" sub="Short surahs many reverts learn first."/>
+  <View style={{flexDirection:'row',flexWrap:'wrap',gap:8}}>{STARTER_SURAHS.map(n=>{const x=SURAHS[n-1];return<Pressable key={n} accessibilityRole="button" accessibilityLabel={`${x.name}, ${x.en}`} onPress={()=>open(n)} style={({pressed})=>({paddingHorizontal:16,height:44,borderRadius:22,borderWidth:1,borderColor:P.line,flexDirection:'row',alignItems:'center',gap:8,backgroundColor:pressed?P.soft:'transparent'})}><T serif style={{fontSize:16}}>{x.name}</T><T style={{fontFamily:ARABIC_FONT,fontSize:16,lineHeight:26,color:P.clay}}>{x.ar}</T></Pressable>})}</View>
+
+  <SectionHead title="Stories from the Quran" sub="Read along, or listen."/>
+  <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{gap:14,paddingRight:8}}>
+   {STORIES.map(x=><Pressable key={x.id} accessibilityRole="button" accessibilityLabel={`${x.title}. ${x.meta}`} onPress={()=>{haptic.tap();setStory(x)}} style={{width:180}}>
+    <Photo2 src={x.image} h={220} style={{borderRadius:18}}/>
+    <T serif numberOfLines={2} style={{fontSize:18,lineHeight:23,marginTop:12}}>{x.title}</T>
+    <M style={{fontSize:12,marginTop:3}}>{x.meta}</M>
    </Pressable>)}
   </ScrollView>
 
-  <SectionHead title="All surahs" sub="Choose where you’d like to read"/>
-  <Field P={P} value={q} onChangeText={setQ} placeholder="Search by name or number" accessibilityLabel="Search surahs" style={{marginBottom:12}}/>
-  <ListCard>
-   {list.map((x,i)=><Pressable key={x.n} noScale accessibilityRole="button" accessibilityLabel={`Surah ${x.n}, ${x.name}, ${x.en}, ${x.ayahs} verses`} onPress={()=>{haptic.tap();setSurah(x.n)}} style={({pressed})=>({flexDirection:'row',alignItems:'center',gap:12,paddingHorizontal:12,paddingVertical:11,borderTopWidth:i?1:0,borderColor:P.line,backgroundColor:pressed?P.soft:'transparent'})}>
-    <SurahBadge n={x.n} on={s.lastSurah===x.n}/>
-    <View style={{flex:1}}><T style={{fontSize:15,fontWeight:'600'}}>{x.name}</T><M style={{fontSize:12,marginTop:1}}>{x.en} · {x.ayahs} verses</M></View>
-    <T style={{fontFamily:ARABIC_FONT,fontSize:20,lineHeight:32,color:P.clay}}>{x.ar}</T>
-   </Pressable>)}
-   {!list.length&&<M style={{padding:18,textAlign:'center',fontSize:14}}>No surah matches “{q}”.</M>}
-  </ListCard>
+  <SectionHead title="All surahs" sub="Search, or scroll to choose where you’d like to read."/>
+  <Field P={P} value={q} onChangeText={setQ} placeholder="Search by name or number" accessibilityLabel="Search surahs" style={{marginBottom:6}}/>
+  {list.map((x,i)=><SurahRow key={x.n} x={x} first={!i} on={s.lastSurah===x.n} onPress={()=>open(x.n)}/>)}
+  {!list.length&&<M style={{padding:18,textAlign:'center',fontSize:14}}>No surah matches “{q}”.</M>}
+  {!ql&&<Pressable accessibilityRole="button" accessibilityState={{expanded:all}} onPress={()=>{haptic.select();setAll(!all)}} style={{marginTop:14,height:48,borderRadius:24,borderWidth:1,borderColor:P.line,alignItems:'center',justifyContent:'center',flexDirection:'row',gap:6}}><T style={{fontSize:14,fontWeight:'600'}}>{all?'Show fewer':'Show all 114 surahs'}</T><Ic n={all?'chevron-up':'chevron-down'} s={15} c={P.mut}/></Pressable>}
   <View style={{height:24}}/>
   <StoryViewer story={story} close={()=>setStory(null)}/>
   <SurahReader n={surah} close={()=>setSurah(null)}/>
