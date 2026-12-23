@@ -1045,18 +1045,64 @@ function Prayer({compact}){
    <Card style={{flexDirection:'row',alignItems:'center',paddingVertical:14,marginTop:23}}><View style={{flex:1}}><T style={{fontSize:14}}>Adhan reminders</T><M>A soft chime at each prayer</M></View><Switch value={s.rem} onValueChange={v=>up({rem:v})} trackColor={{true:P.clay,false:P.line}}/></Card>
   </View>}</View>}
 
+/* Qibla: great-circle bearing to the Kaaba (lib/core qibla, checked against London 118.99°, New York 58.48°, Sydney 277.5°).
+   Native uses expo-location's heading (true north when available). Web uses the device compass:
+   iOS Safari's webkitCompassHeading (needs a tap to allow), Android Chrome's deviceorientationabsolute. */
+function useCompass(){
+ const[h,setH]=useState(null),[state,setState]=useState(Platform.OS==='web'?'idle':'starting'),stop=useRef(null);
+ const startWeb=useCallback(async()=>{
+  if(typeof window==='undefined'||!('DeviceOrientationEvent' in window)){setState('none');return}
+  let refused=false;try{const D=window.DeviceOrientationEvent;if(typeof D.requestPermission==='function'){const r=await D.requestPermission();refused=r!=='granted'}}catch(e){refused=true}
+  let got=false;const scr=()=>((window.screen&&window.screen.orientation&&window.screen.orientation.angle)||window.orientation||0);
+  const onIOS=e=>{if(typeof e.webkitCompassHeading==='number'){got=true;setH((e.webkitCompassHeading+scr()+360)%360)}};
+  const onAbs=e=>{if(e.absolute!==false&&typeof e.alpha==='number'){got=true;setH((360-e.alpha+scr()+360)%360)}};
+  window.addEventListener('deviceorientation',onIOS,true);window.addEventListener('deviceorientationabsolute',onAbs,true);
+  stop.current=()=>{window.removeEventListener('deviceorientation',onIOS,true);window.removeEventListener('deviceorientationabsolute',onAbs,true)};
+  setState('starting');setTimeout(()=>{if(!got)setState(s=>s==='starting'?(refused?'denied':'none'):s)},2500);
+ },[]);
+ useEffect(()=>{if(Platform.OS==='web')return()=>stop.current&&stop.current();let sub,alive=true;(async()=>{try{const{status}=await Location.requestForegroundPermissionsAsync();if(status!=='granted'){setState('denied');return}
+  sub=await Location.watchHeadingAsync(x=>{if(!alive)return;const v=x.trueHeading>=0?x.trueHeading:x.magHeading;if(v>=0){setH(v);setState('on')}})}catch(e){setState('none')}})();return()=>{alive=false;sub&&sub.remove()}},[]);
+ useEffect(()=>{if(h!=null&&state==='starting')setState('on')},[h,state]);
+ return{h,state,startWeb};
+}
 function Qibla(){
- const{P,s}=useContext(Ctx),[h,setH]=useState(null),[err,setErr]=useState(false),q=qibla(s.loc);
- useEffect(()=>{let sub;(async()=>{try{const{status}=await Location.requestForegroundPermissionsAsync();if(status!=='granted')throw 0;
-  sub=await Location.watchHeadingAsync(x=>setH(x.trueHeading>=0?x.trueHeading:x.magHeading))}catch(e){setErr(true)}})();return()=>sub&&sub.remove()},[]);
- const diff=h==null?null:((q-h+540)%360)-180,ok=diff!=null&&Math.abs(diff)<4;
- useEffect(()=>{if(ok)haptic.tap()},[ok]);
- return<View style={{alignItems:'center',marginTop:28}}><View style={{width:260,height:260,alignItems:'center',justifyContent:'center'}}>
-  <Svg width={260} height={260} viewBox="0 0 200 200" style={{position:'absolute'}}><Circle cx="100" cy="100" r="92" stroke={ok?P.clay:P.line} strokeWidth="3" fill="none"/>
-   <SG rotation={-(h||0)} origin="100,100"><SText x="100" y="28" textAnchor="middle" fontSize="14" fill={P.mut}>N</SText><SG rotation={q} origin="100,100"><Circle cx="100" cy="22" r="11" fill={P.clay}/><Path d="M100 50V36" stroke={P.clay} strokeWidth="2"/></SG></SG><Path d="M100 188l-6 10h12z" fill={P.ink}/></Svg>
-  <T serif style={{fontSize:44}}>{Math.round(q)}°</T><M>from north</M></View>
-  <T serif style={{fontSize:20,marginTop:14,minHeight:28}}>{h==null?'':ok?'You’re facing the qibla':`Turn ${diff>0?'right':'left'} ${Math.round(Math.abs(diff))}°`}</T>
-  <M style={{textAlign:'center',marginTop:8,paddingHorizontal:20}}>Mecca is about {distKm(s.loc).toLocaleString()} km from {s.loc.name}. {err?'Compass unavailable. Use the angle above with a map.':'Hold your phone flat and turn until the marker sits at the top.'}</M></View>}
+ const{P,s,locate}=useContext(Ctx),{h,state,startWeb}=useCompass(),q=qibla(s.loc),reduced=useReducedMotion();
+ const live=state==='on'&&h!=null,diff=live?((q-h+540)%360)-180:null,ok=diff!=null&&Math.abs(diff)<=5;
+ const okRef=useRef(false);useEffect(()=>{if(ok&&!okRef.current)haptic.ok();okRef.current=ok},[ok]);
+ const dial=live?-h:0,ring=ok?'#2F8F5B':P.line;
+ const card=['N','E','S','W'];
+ return<View style={{alignItems:'center',marginTop:12}}>
+  <T serif style={{fontSize:24,lineHeight:30,textAlign:'center'}}>Qibla</T>
+  <M style={{fontSize:13,textAlign:'center',marginTop:2}}>Direction of the Kaaba from {s.loc.name}</M>
+  <View style={{width:270,height:290,alignItems:'center',justifyContent:'flex-end',marginTop:10}}>
+   <Svg width={270} height={290} viewBox="0 0 200 215" style={{position:'absolute'}}>
+    <Path d="M100 2 l7 11 h-14 z" fill={ok?'#2F8F5B':P.ink}/>
+    <SG rotation={dial} origin="100,115">
+     <Circle cx="100" cy="115" r="92" stroke={ring} strokeWidth={ok?3:1.5} fill="none"/>
+     {Array.from({length:72}).map((_,i)=>{const a=i*5*Math.PI/180,r1=i%18===0?80:i%2===0?84:86,x1=100+r1*Math.sin(a),y1=115-r1*Math.cos(a),x2=100+90*Math.sin(a),y2=115-90*Math.cos(a);return<Path key={i} d={`M${x1.toFixed(1)} ${y1.toFixed(1)}L${x2.toFixed(1)} ${y2.toFixed(1)}`} stroke={i%18===0?P.ink:P.line} strokeWidth={i%18===0?1.6:1}/>})}
+     {card.map((c,i)=>{const a=i*90*Math.PI/180;return<SText key={c} x={100+68*Math.sin(a)} y={115-68*Math.cos(a)+5} textAnchor="middle" fontSize="13" fontWeight="700" fill={c==='N'?P.clay:P.mut}>{c}</SText>})}
+     <SG rotation={q} origin="100,115">
+      <Path d="M100 40 L100 100" stroke={ok?'#2F8F5B':P.clay} strokeWidth="2.5" strokeLinecap="round"/>
+      <Rect x="91" y="22" width="18" height="18" rx="3" fill="#2A2523"/><Rect x="91" y="26" width="18" height="3" fill="#C9A25A"/>
+     </SG>
+    </SG>
+    <Circle cx="100" cy="115" r="4" fill={P.ink}/>
+   </Svg>
+  </View>
+  <T style={{...THIN,fontSize:46,lineHeight:52,marginTop:6,fontVariant:['tabular-nums']}}>{q.toFixed(0)}°</T>
+  <M style={{fontSize:13}}>from true north</M>
+  <T serif style={{fontSize:20,marginTop:14,minHeight:28,textAlign:'center',color:ok?'#2F8F5B':P.ink}}>{live?(ok?'You’re facing the qibla':`Turn ${diff>0?'right':'left'} ${Math.round(Math.abs(diff))}°`):''}</T>
+  {Platform.OS==='web'&&state==='idle'&&<Pressable accessibilityRole="button" onPress={()=>{haptic.tap();startWeb()}} style={{marginTop:6,height:46,paddingHorizontal:24,borderRadius:23,backgroundColor:P.clay,flexDirection:'row',alignItems:'center',gap:8}}><Ic n="compass-outline" s={17} c="#fff"/><T style={{fontSize:15,fontWeight:'600',color:'#fff'}}>Start compass</T></Pressable>}
+  <M style={{textAlign:'center',marginTop:10,paddingHorizontal:16,fontSize:13,lineHeight:19}}>
+   {live?'Hold your phone flat, away from metal and magnets. Turn until the Kaaba sits under the arrow at the top. If it seems off, move your phone in a figure of eight to calibrate.'
+    :state==='denied'?'Compass access was not allowed. Use the angle above: face that many degrees clockwise from north.'
+    :state==='none'?'This device has no compass we can read. Use the angle above with a map, or open the app on your phone.'
+    :state==='starting'?'Starting the compass…':'Tap Start compass, then hold your phone flat.'}
+  </M>
+  <Pressable accessibilityRole="button" onPress={()=>{haptic.tap();locate(true)}} style={{marginTop:14,flexDirection:'row',alignItems:'center',gap:6,minHeight:40}}><Ic n="location-outline" s={15} c={P.clay}/><T style={{fontSize:14,fontWeight:'600',color:P.clay}}>Update my location</T></Pressable>
+  <M style={{fontSize:12,textAlign:'center'}}>Mecca is about {distKm(s.loc).toLocaleString()} km away.</M>
+ </View>
+}
 
 /* ---------- Learn: a gentle, step-by-step path ---------- */
 const LEARN_TOPICS=[
