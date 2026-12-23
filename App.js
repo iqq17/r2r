@@ -372,31 +372,19 @@ function noorSays({s,now,next,openLesson,openGuide,setTab}){
  if(nextL)return{line:`${greet}${nm}. Next on your path: ${nextL.title}.`,cta:'Continue',go:()=>openLesson(nextL.id)};
  return{line:`${greet}${nm}. You’ve finished the path, Māshāʾ Allāh. There’s plenty more to read in the Library.`,cta:'Open the Library',go:()=>setTab('library')};
 }
-function NoorCompanion({onFeel}){
- const{P,s,now,openLesson,openGuide,setTab}=useContext(Ctx),{next}=pst(s.loc,new Date(now));
- const say=noorSays({s,now,next,openLesson,openGuide,setTab}),reduced=useReducedMotion();
- return<A.View style={[{marginTop:26,borderRadius:22,backgroundColor:P.soft,overflow:'hidden'},enter(reduced,380,10,120)]}>
-  <View style={{flexDirection:'row',gap:12,padding:16,paddingLeft:10}}>
-   <Pressable accessibilityRole="button" accessibilityLabel="Noor, your companion. Tell Noor how you’re feeling" onPress={()=>{haptic.tap();onFeel()}} hitSlop={6}><Noor size={60}/></Pressable>
-   <View style={{flex:1,paddingTop:2}}>
-    <T style={{fontSize:11,fontWeight:'700',letterSpacing:1.4,color:P.clay}}>NOOR</T>
-    <T style={{fontSize:15,lineHeight:22,marginTop:4,color:P.ink}}>{say.line}</T>
-    <Pressable accessibilityRole="button" onPress={()=>{haptic.tap();say.go()}} hitSlop={6} style={{flexDirection:'row',alignItems:'center',gap:5,minHeight:34,alignSelf:'flex-start',marginTop:4}}><T style={{fontSize:14,fontWeight:'700',color:P.clay}}>{say.cta}</T><Ic n="arrow-forward" s={14} c={P.clay}/></Pressable>
-   </View>
-  </View>
-  <View style={{height:StyleSheet.hairlineWidth*2,backgroundColor:P.isDark?P.line:'#F0E3DE',marginHorizontal:16}}/>
-  <Pressable accessibilityRole="button" onPress={()=>{haptic.tap();onFeel()}} style={({pressed})=>({flexDirection:'row',alignItems:'center',gap:10,paddingHorizontal:18,minHeight:50,backgroundColor:pressed?'rgba(0,0,0,.03)':'transparent'})}>
-   <Ic n="heart-outline" s={17} c={P.clay}/><T style={{flex:1,fontSize:14,fontWeight:'600'}}>How are you feeling today?</T><Ic n="chevron-forward" s={16} c={P.mut}/>
-  </Pressable>
- </A.View>
-}
-function NoorSheet({open,close,pick}){
+function NoorSheet({open,close,pick,say,go}){
  const{P}=useContext(Ctx);
  return<Sheet open={open} onClose={close}>
-  <View style={{flexDirection:'row',alignItems:'center',gap:12}}>
-   <Noor size={46} still/>
-   <View style={{flex:1}}><T serif style={{fontSize:24,lineHeight:30}}>How are you feeling?</T><M style={{fontSize:14,marginTop:2}}>Pick a word and I’ll find a dua for it.</M></View>
+  <View style={{flexDirection:'row',gap:12}}>
+   <Noor size={46} mood="cheer" still/>
+   <View style={{flex:1}}>
+    <T style={{fontSize:11,fontWeight:'700',letterSpacing:1.4,color:P.clay}}>NOOR</T>
+    <T style={{fontSize:16,lineHeight:23,marginTop:3}}>{say.line}</T>
+    <Pressable accessibilityRole="button" onPress={()=>{haptic.tap();go()}} hitSlop={6} style={{flexDirection:'row',alignItems:'center',gap:5,minHeight:34,alignSelf:'flex-start',marginTop:2}}><T style={{fontSize:14,fontWeight:'700',color:P.clay}}>{say.cta}</T><Ic n="arrow-forward" s={14} c={P.clay}/></Pressable>
+   </View>
   </View>
+  <View style={{height:StyleSheet.hairlineWidth*2,backgroundColor:P.line}}/>
+  <View><T serif style={{fontSize:22,lineHeight:28}}>How are you feeling?</T><M style={{fontSize:14,marginTop:2}}>Pick a word and I’ll find a dua for it.</M></View>
   <View style={{flexDirection:'row',flexWrap:'wrap',gap:8}}>
    {FEELINGS.map(f=><Pressable key={f.id} accessibilityRole="button" accessibilityLabel={`I am feeling ${f.label}`} onPress={()=>{haptic.tap();pick(f)}} style={({pressed})=>({paddingHorizontal:14,height:40,borderRadius:20,borderWidth:1,borderColor:P.line,justifyContent:'center',backgroundColor:pressed?P.soft:'transparent'})}><T style={{fontSize:14,fontWeight:'600'}}>{f.label}</T></Pressable>)}
   </View>
@@ -411,10 +399,32 @@ function NoorSheet({open,close,pick}){
   </View>
  </Sheet>
 }
+/* Noor at the side of Home: small, waves now and then, opens Noor's sheet. */
+function NoorFab({bottom}){
+ const{P,s,now,openLesson,openGuide,setTab}=useContext(Ctx),reduced=useReducedMotion(),{next}=pst(s.loc,new Date(now));
+ const[open,setOpen]=useState(false),[feel,setFeel]=useState(null),[wave,setWave]=useState(0),[bubble,setBubble]=useState(true);
+ useEffect(()=>{const b=setTimeout(()=>setBubble(false),5200);if(reduced)return()=>clearTimeout(b);const first=setTimeout(()=>setWave(1),900);const t=setInterval(()=>setWave(w=>w+1),11000);return()=>{clearTimeout(b);clearTimeout(first);clearInterval(t)}},[reduced]);
+ const say=noorSays({s,now,next,openLesson,openGuide,setTab}),hi=s.name?`Salām, ${s.name}!`:'Salām!';
+ const arm={position:'absolute',width:8,height:18,borderRadius:4,backgroundColor:NOOR.red};
+ return<>
+  <View pointerEvents="box-none" style={{position:'absolute',right:10,bottom,flexDirection:'row',alignItems:'center'}}>
+   {bubble&&<A.View pointerEvents="none" style={[{marginRight:2,backgroundColor:P.card,borderRadius:16,borderBottomRightRadius:5,paddingHorizontal:12,paddingVertical:8,borderWidth:1,borderColor:P.edge,shadowColor:'#2A2018',shadowOpacity:.08,shadowRadius:12,shadowOffset:{width:0,height:4}},enter(reduced,300,6,1100)]}><T style={{fontSize:13,fontWeight:'600'}}>{hi}</T></A.View>}
+   <Pressable accessibilityRole="button" accessibilityLabel="Noor, your companion" onPress={()=>{haptic.tap();setBubble(false);setOpen(true)}} hitSlop={8} style={{width:64,height:76,alignItems:'center',justifyContent:'center'}}>
+    <View pointerEvents="none" style={{position:'absolute',bottom:2,width:30,height:6,borderRadius:3,backgroundColor:'rgba(42,32,24,.12)'}}/>
+    <View style={{...arm,left:11,top:21,transformOrigin:'50% 100%',transform:[{rotate:'-170deg'}]}}><View style={{position:'absolute',top:-3,left:0,width:9,height:9,borderRadius:5,backgroundColor:NOOR.glass,borderWidth:1.5,borderColor:NOOR.gold}}/></View>
+    <A.View key={wave} style={{...arm,left:44,top:21,transformOrigin:'50% 100%',transform:[{rotate:'170deg'}],...(wave&&!reduced?{animationName:{'0%':{transform:[{rotate:'170deg'}]},'18%':{transform:[{rotate:'30deg'}]},'36%':{transform:[{rotate:'58deg'}]},'54%':{transform:[{rotate:'26deg'}]},'72%':{transform:[{rotate:'58deg'}]},'84%':{transform:[{rotate:'30deg'}]},'100%':{transform:[{rotate:'170deg'}]}},animationDuration:'1900ms',animationIterationCount:1,animationTimingFunction:EASE_IN_OUT}:null)}}>
+     <View style={{position:'absolute',top:-3,left:0,width:9,height:9,borderRadius:5,backgroundColor:NOOR.glass,borderWidth:1.5,borderColor:NOOR.gold}}/>
+    </A.View>
+    <Noor size={52}/>
+   </Pressable>
+  </View>
+  <NoorSheet open={open} close={()=>setOpen(false)} say={say} go={()=>{setOpen(false);setTimeout(say.go,250)}} pick={f=>{setOpen(false);setTimeout(()=>setFeel({kind:'feeling',item:f}),280)}}/>
+  <DuaSheet open={feel} close={()=>setFeel(null)}/>
+ </>
+}
 function HomeR2R(){
  const{P,s,now,setSheet,openLearn,openShelf,setTab,setQiblaOpen}=useContext(Ctx),d=new Date(now),st=pst(s.loc,d),{next,cur,T:TM}=st,on=(cur||next).n;
  const ref=reflectionFor(d),url=SRC_URL(ref.src),q=Math.round(qibla(s.loc)),hj=hijri(d);
- const[noorOpen,setNoorOpen]=useState(false),[feel,setFeel]=useState(null);
  const Box=({bg,icon,t,line,go})=><Pressable accessibilityRole="button" accessibilityLabel={`${t}. ${line}`} onPress={()=>{haptic.tap();go()}} style={{flex:1,minHeight:150,borderRadius:22,padding:16,backgroundColor:P.isDark?mixHex(bg,'#1D1816',.66):bg,justifyContent:'space-between'}}>
   <View style={{width:40,height:40,borderRadius:20,backgroundColor:P.isDark?'rgba(255,255,255,.12)':'rgba(255,255,255,.7)',alignItems:'center',justifyContent:'center'}}><Ic n={icon} s={19} c={P.clay}/></View>
   <View style={{marginTop:28}}><T serif style={{fontSize:20,lineHeight:25}}>{t}</T><M style={{fontSize:13,lineHeight:18,marginTop:3}}>{line}</M></View>
@@ -429,8 +439,6 @@ function HomeR2R(){
    <T serif style={{fontSize:40,lineHeight:46,marginTop:4,letterSpacing:-1}}>Welcome home.</T>
    <M style={{fontSize:16,lineHeight:23,marginTop:6}}>Wherever you are on your journey, you’re in the right place.</M>
   </View>
-
-  <NoorCompanion onFeel={()=>setNoorOpen(true)}/>
 
   <View style={{flexDirection:'row',gap:12,marginTop:22}}>
    <Box bg="#F2DEE0" icon="leaf-outline" t="New to Islam" line="Start your step-by-step path" go={()=>openLearn('path')}/>
@@ -477,8 +485,6 @@ function HomeR2R(){
    {R2R_INFO.social.map(([ic,u])=><Pressable key={u} accessibilityRole="link" accessibilityLabel={ic.replace('logo-','')} onPress={()=>Linking.openURL(u).catch(()=>{})} style={{width:44,height:44,borderRadius:22,borderWidth:1,borderColor:P.line,alignItems:'center',justifyContent:'center'}}><Ic n={ic} s={18} c={P.ink}/></Pressable>)}
   </View>
   <M style={{fontSize:12,textAlign:'center',marginTop:14,marginBottom:20}}>{R2R_INFO.name} · {R2R_INFO.tagline}</M>
-  <NoorSheet open={noorOpen} close={()=>setNoorOpen(false)} pick={f=>{setNoorOpen(false);setTimeout(()=>setFeel({kind:'feeling',item:f}),280)}}/>
-  <DuaSheet open={feel} close={()=>setFeel(null)}/>
  </View>
 }
 function QiblaSheet({open,close}){return<Sheet open={open} onClose={close}><Qibla/><View style={{height:12}}/></Sheet>}
@@ -794,6 +800,7 @@ function App(){
   <View style={{position:'absolute',bottom:0,left:0,right:0,flexDirection:'row',backgroundColor:P.bg,borderTopWidth:1,borderColor:P.line,paddingTop:10,paddingBottom:Math.max(ins.bottom,12)+8,backgroundColor:P.tab,...GLASS}}>
    {tabs.map(t=>{const sel=navOn===t[0],color=sel?P.clay:navMuted;const icon={home:'home',library:'book',devotions:'heart'}[t[0]];return <Pressable key={t[0]} accessibilityRole="tab" accessibilityState={{selected:sel}} onPress={()=>{if(!sel)haptic.select();setTab(t[0])}} style={{flex:1,alignItems:'center',gap:4,minHeight:44}}>{t[0]==='worship'?<MosqueIcon size={22} color={color}/>:t[0]==='quran'?<QuranIcon size={22} color={color}/>:<Feather name={icon} size={22} color={color}/>}<T raw style={{fontSize:11,lineHeight:13,color,fontWeight:sel?'700':'500',letterSpacing:.2}}>{t[1]}</T></Pressable>})}</View>
   {askOpen&&<Pressable accessibilityRole="button" onPress={()=>setQuestionForm(true)} style={{position:'absolute',right:18,bottom:78+ins.bottom,flexDirection:'row',alignItems:'center',gap:8,backgroundColor:P.clay,borderRadius:99,paddingVertical:13,paddingHorizontal:19,shadowColor:'#30231c',shadowOpacity:.2,shadowRadius:8,shadowOffset:{width:0,height:4},elevation:4}}><Ic n="add" s={18} c="#fff"/><T style={{color:'#fff',fontSize:13,fontWeight:'600'}}>Ask a question</T></Pressable>}
+  {tab==='home'&&<NoorFab bottom={74+Math.max(ins.bottom,12)}/>}
   <GuideView guide={guide} gs={gs} jump={jumpGuide} close={()=>setGuide(null)}/>
   <Sheets sheet={sheet} close={()=>setSheet(null)}/>
   <QuestionForm open={questionForm} close={()=>setQuestionForm(false)}/>
