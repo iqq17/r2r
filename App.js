@@ -69,7 +69,7 @@ function Glow(){
   </Svg>
  </View>
 }
-const makeP=(tab,mode)=>{if((tab==='home'||tab==='worship'||tab==='prayer')&&mode==='light')return{...FLATP.light,bg:'#F7F3F0',tab:'rgba(247,243,240,.94)'};if(FLAT_TABS.includes(tab))return FLATP[mode];const t=(THEMES[tab]||THEMES.home)[mode];
+const makeP=(tab,mode)=>{if((tab==='home'||tab==='worship'||tab==='prayer'||tab==='devotions')&&mode==='light')return{...FLATP.light,bg:'#F7F3F0',tab:'rgba(247,243,240,.94)'};if(FLAT_TABS.includes(tab))return FLATP[mode];const t=(THEMES[tab]||THEMES.home)[mode];
  if(mode==='dark')return{isDark:true,glass:true,bg:t.shade,shade:t.shade,card:'rgba(255,255,255,.10)',line:'rgba(255,255,255,.15)',soft:'rgba(255,255,255,.11)',ink:'#FBF7F2',mut:'rgba(251,247,242,.8)',clay:t.accent,dk:'#FBF7F2',dkt:t.shade,tab:'rgba(10,8,7,.62)',seg:'rgba(10,8,7,.38)'};
  return{isDark:false,glass:true,bg:t.shade,shade:t.shade,card:'rgba(255,255,255,.66)',line:rgba(t.ink,.10),soft:rgba(t.ink,.06),ink:t.ink,mut:rgba(t.ink,.78),clay:t.accent,dk:t.ink,dkt:'#fff',tab:'rgba(255,255,255,.72)',seg:'rgba(255,255,255,.55)'}};
 const SERIF=Platform.select({ios:'Georgia',android:'serif',web:'Georgia',default:'serif'});
@@ -681,44 +681,67 @@ function FeatureArticle({id,eyebrow}){
  </Pressable>
 }
 function Devotions(){
- const{P,s,up}=useContext(Ctx),{width}=useWindowDimensions(),[sheet,setSheet]=useState(null),[more,setMore]=useState(false);
+ const{P,s,up,openArticle}=useContext(Ctx),{width}=useWindowDimensions(),[sheet,setSheet]=useState(null),[seg,setSeg]=useState('daily');
  const shape=s.duaShape||'hex',inner=Math.min(width,600)-40,hexW=Math.floor((inner-16)/3);
  const openDua=d=>{haptic.tap();setSheet({kind:'daily',item:{title:d.label,sub:'Daily dua',ids:[d.id]}})};
- const shapeToggle=<View style={{flexDirection:'row',borderRadius:99,borderWidth:1,borderColor:P.line,padding:3}}>{[['rect','square-outline','Rectangles'],['hex','prism-outline','Hexagons']].map(([k,ic,l])=><Pressable key={k} accessibilityRole="button" accessibilityLabel={`Show as ${l.toLowerCase()}`} accessibilityState={{selected:shape===k}} onPress={()=>{haptic.select();up({duaShape:k})}} style={{width:38,height:30,borderRadius:99,alignItems:'center',justifyContent:'center',backgroundColor:shape===k?tint(P.clay,.1):'transparent'}}><Ic n={ic} s={15} c={shape===k?P.clay:P.mut}/></Pressable>)}</View>;
- const feelings=more?FEELINGS:FEELINGS.slice(0,6);
+ const shapeToggle=<View style={{flexDirection:'row',borderRadius:99,borderWidth:1,borderColor:P.line,padding:3,backgroundColor:'#FFFFFF'}}>{[['rect','square-outline','Rectangles'],['hex','prism-outline','Hexagons']].map(([k,ic,l])=><Pressable key={k} accessibilityRole="button" accessibilityLabel={`Show as ${l.toLowerCase()}`} accessibilityState={{selected:shape===k}} onPress={()=>{haptic.select();up({duaShape:k})}} style={{width:36,height:28,borderRadius:99,alignItems:'center',justifyContent:'center',backgroundColor:shape===k?tint(P.clay,.1):'transparent'}}><Ic n={ic} s={14} c={shape===k?P.clay:P.mut}/></Pressable>)}</View>;
+ const SEGS=[['daily','Daily duas'],['feel','Feelings'],['routine','Morning & evening']];
+ const RMIST={morning:'morning',evening:'dusk',sleep:'night',moments:'day'};
+ const Learn=({id,img})=>{const a=articleById(id);return a?<Pressable accessibilityRole="button" accessibilityLabel={`${a.title}. ${a.mins} minute read`} onPress={()=>{haptic.tap();openArticle(id)}} style={{flex:1}}>
+  <View style={[{aspectRatio:1,borderRadius:20,overflow:'hidden'},SOFT_SHADOW]}><Image source={img} accessible={false} resizeMode="cover" style={{width:'100%',height:'100%'}}/></View>
+  <T numberOfLines={1} style={{fontSize:15,fontWeight:'600',marginTop:10}}>{a.title}</T><M style={{fontSize:12,marginTop:2}}>{a.mins} min read</M>
+ </Pressable>:null};
  return<View style={{marginHorizontal:2}}>
-  <PageHead kicker="Dua & remembrance" title="Devotions" sub="Words to call on Allah, for every moment of your day."/>
-  <View style={{marginTop:26}}><FeatureArticle id="how-dua" eyebrow="START HERE · 4 MIN READ"/></View>
+  <T style={{fontSize:34,lineHeight:40,fontWeight:'600',letterSpacing:-.6,marginTop:6}}>Devotions</T>
+  <M style={{fontSize:15,lineHeight:22,marginTop:6}}>Words to call on Allah, for every moment of your day.</M>
 
-  <SectionHead title="Daily duas" sub="The eight to learn first, from waking to sleep." right={shapeToggle}/>
-  {shape==='hex'?<View style={{flexDirection:'row',flexWrap:'wrap',justifyContent:'center',columnGap:8,rowGap:-Math.round(hexW*.2)}}>
-   {DAILY_DUAS.map((d,i)=><View key={d.id} style={{marginLeft:Math.floor(i/3)%2&&i%3===0?hexW/2+4:0}}><HexTile w={hexW} n={String(i+1).padStart(2,'0')} color={PASTEL[i]} label={d.label} P={P} onPress={()=>openDua(d)}/></View>)}
+  <View style={{flexDirection:'row',gap:14,marginTop:26}}>
+   <Learn id="how-dua" img={ARTICLE_IMG['how-dua']}/>
+   <Learn id="best-times" img={ARTICLE_IMG['best-times']}/>
   </View>
-  :<View style={{flexDirection:'row',flexWrap:'wrap',justifyContent:'space-between',rowGap:10}}>
-   {DAILY_DUAS.map((d,i)=><Pressable key={d.id} accessibilityRole="button" accessibilityLabel={d.label} onPress={()=>openDua(d)} style={{width:'48.5%',minHeight:104,borderRadius:18,padding:16,backgroundColor:pastel(PASTEL[i],P),justifyContent:'space-between'}}>
-    <T style={{fontSize:11,fontWeight:'700',letterSpacing:1,color:P.isDark?P.mut:'#8A7A70'}}>{String(i+1).padStart(2,'0')}</T>
-    <T serif style={{fontSize:17,lineHeight:22,marginTop:14,color:P.isDark?P.ink:pastelInk}}>{d.label}</T>
-   </Pressable>)}
-  </View>}
 
-  <View style={{marginTop:44}}><FeatureArticle id="best-times"/></View>
+  <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{marginHorizontal:-20,marginTop:32}} contentContainerStyle={{paddingHorizontal:20,gap:10}}>
+   {SEGS.map(([k,l])=>{const on=seg===k;return<Pressable key={k} accessibilityRole="tab" accessibilityState={{selected:on}} onPress={()=>{haptic.select();setSeg(k)}} style={{height:42,paddingHorizontal:16,borderRadius:21,justifyContent:'center',backgroundColor:on?'#2E2A2A':'#FFFFFF',borderWidth:on?0:1,borderColor:P.edge,...(on?SOFT_SHADOW:null)}}><T style={{fontSize:14,fontWeight:'500',color:on?'#FFFFFF':P.ink}}>{l}</T></Pressable>})}
+  </ScrollView>
 
-  <SectionHead title="How are you feeling?" sub="Duas for what’s on your heart."/>
-  <View style={{flexDirection:'row',flexWrap:'wrap',justifyContent:'space-between',rowGap:22}}>
-   {feelings.map((f,i)=><Pressable key={f.id} accessibilityRole="button" accessibilityLabel={`I am feeling ${f.label}. ${f.line}`} onPress={()=>{haptic.tap();setSheet({kind:'feeling',item:f})}} style={{width:'47.5%'}}>
-    <View style={[{width:'100%',aspectRatio:1,borderRadius:20,overflow:'hidden',backgroundColor:P.soft},SOFT_SHADOW]}><FeelingArt f={f} i={i}/></View>
-    <T style={{fontSize:16,fontWeight:'600',marginTop:10}}>{f.label}</T>
-    <M numberOfLines={1} style={{fontSize:12,marginTop:2}}>{f.duas.length} duas · {f.line}</M>
-   </Pressable>)}
-  </View>
-  <Pressable accessibilityRole="button" accessibilityState={{expanded:more}} onPress={()=>{haptic.select();setMore(!more)}} style={{marginTop:22,alignSelf:'center',paddingHorizontal:20,height:44,borderRadius:22,justifyContent:'center',flexDirection:'row',alignItems:'center',gap:6,backgroundColor:'#FFFFFF',borderWidth:1,borderColor:P.edge}}>
-   <T style={{fontSize:14,fontWeight:'600'}}>{more?'Show fewer':`All ${FEELINGS.length} feelings`}</T><Ic n={more?'chevron-up':'chevron-down'} s={15} c={P.mut}/>
-  </Pressable>
+  {seg==='daily'&&<A.View key="daily" style={enter(false,260,6)}>
+   <View style={{flexDirection:'row',alignItems:'center',justifyContent:'space-between',marginTop:24,marginBottom:16}}>
+    <M style={{flex:1,fontSize:14,lineHeight:20}}>The eight to learn first, from waking to sleep.</M>{shapeToggle}
+   </View>
+   {shape==='hex'?<View style={{flexDirection:'row',flexWrap:'wrap',justifyContent:'center',columnGap:8,rowGap:-Math.round(hexW*.2)}}>
+    {DAILY_DUAS.map((d,i)=><View key={d.id} style={{marginLeft:Math.floor(i/3)%2&&i%3===0?hexW/2+4:0}}><HexTile w={hexW} n={String(i+1).padStart(2,'0')} color={PASTEL[i]} label={d.label} P={P} onPress={()=>openDua(d)}/></View>)}
+   </View>
+   :<View style={{flexDirection:'row',flexWrap:'wrap',justifyContent:'space-between',rowGap:12}}>
+    {DAILY_DUAS.map((d,i)=><Pressable key={d.id} accessibilityRole="button" accessibilityLabel={d.label} onPress={()=>openDua(d)} style={{width:'48%',minHeight:110,borderRadius:20,padding:16,backgroundColor:PASTEL[i],justifyContent:'space-between'}}>
+     <T style={{fontSize:11,fontWeight:'700',letterSpacing:1,color:'#8A7A70'}}>{String(i+1).padStart(2,'0')}</T>
+     <T serif style={{fontSize:17,lineHeight:22,marginTop:14,color:pastelInk}}>{d.label}</T>
+    </Pressable>)}
+   </View>}
+  </A.View>}
 
-  <Fold title="Morning & evening" count={`${ROUTINES.length} sets`} sub="The daily remembrance">
-   {ROUTINES.map((r,i)=><Row key={r.id} first={!i} serif title={r.title} sub={`${r.duas.length} duas · ${r.sub}`} onPress={()=>setSheet({kind:'routine',item:r})}/>)}
-  </Fold>
-  <M style={{fontSize:12,lineHeight:18,textAlign:'center',marginTop:24,paddingHorizontal:16}}>Every dua lists its source, so you can check it with a teacher.</M>
+  {seg==='feel'&&<A.View key="feel" style={enter(false,260,6)}>
+   <M style={{fontSize:14,lineHeight:20,marginTop:24,marginBottom:16}}>Pick what’s on your heart. Each opens a few duas from the Quran and Sunnah.</M>
+   <View style={{flexDirection:'row',flexWrap:'wrap',justifyContent:'space-between',rowGap:22}}>
+    {FEELINGS.map((f,i)=><Pressable key={f.id} accessibilityRole="button" accessibilityLabel={`I am feeling ${f.label}. ${f.line}`} onPress={()=>{haptic.tap();setSheet({kind:'feeling',item:f})}} style={{width:'47.5%'}}>
+     <View style={[{width:'100%',aspectRatio:1,borderRadius:20,overflow:'hidden',backgroundColor:P.soft},SOFT_SHADOW]}><FeelingArt f={f} i={i}/></View>
+     <T style={{fontSize:16,fontWeight:'600',marginTop:10}}>{f.label}</T>
+     <M numberOfLines={1} style={{fontSize:12,marginTop:2}}>{f.duas.length} duas · {f.line}</M>
+    </Pressable>)}
+   </View>
+  </A.View>}
+
+  {seg==='routine'&&<A.View key="routine" style={enter(false,260,6)}>
+   <M style={{fontSize:14,lineHeight:20,marginTop:24,marginBottom:16}}>The daily remembrance, for each part of the day.</M>
+   <View style={{flexDirection:'row',flexWrap:'wrap',justifyContent:'space-between',rowGap:22}}>
+    {ROUTINES.map(r=><Pressable key={r.id} accessibilityRole="button" accessibilityLabel={`${r.title}. ${r.duas.length} duas`} onPress={()=>{haptic.tap();setSheet({kind:'routine',item:r})}} style={{width:'47.5%'}}>
+     <View style={[{width:'100%',aspectRatio:1,borderRadius:20,overflow:'hidden',alignItems:'center',justifyContent:'center'},SOFT_SHADOW]}><MistBg colors={MIST[RMIST[r.id]]||MIST.day} id={'rm'+r.id}/><Ic n={r.icon} s={30} c="#FFFFFF"/></View>
+     <T style={{fontSize:16,fontWeight:'600',marginTop:10}}>{r.title}</T>
+     <M numberOfLines={1} style={{fontSize:12,marginTop:2}}>{r.duas.length} duas · {r.sub}</M>
+    </Pressable>)}
+   </View>
+  </A.View>}
+
+  <M style={{fontSize:12,lineHeight:18,textAlign:'center',marginTop:30,marginBottom:20,paddingHorizontal:16}}>Every dua lists its source, so you can check it with a teacher.</M>
   <DuaSheet open={sheet} close={()=>setSheet(null)}/>
  </View>
 }
