@@ -70,7 +70,7 @@ function Glow(){
   </Svg>
  </View>
 }
-const makeP=(tab,mode)=>{if((tab==='home'||tab==='worship'||tab==='prayer'||tab==='devotions')&&mode==='light')return{...FLATP.light,bg:'#F7F3F0',tab:'rgba(247,243,240,.94)'};if(FLAT_TABS.includes(tab))return FLATP[mode];const t=(THEMES[tab]||THEMES.home)[mode];
+const makeP=(tab,mode)=>{if((tab==='home'||tab==='worship'||tab==='prayer'||tab==='devotions'||tab==='quran')&&mode==='light')return{...FLATP.light,bg:'#F7F3F0',tab:'rgba(247,243,240,.94)'};if(FLAT_TABS.includes(tab))return FLATP[mode];const t=(THEMES[tab]||THEMES.home)[mode];
  if(mode==='dark')return{isDark:true,glass:true,bg:t.shade,shade:t.shade,card:'rgba(255,255,255,.10)',line:'rgba(255,255,255,.15)',soft:'rgba(255,255,255,.11)',ink:'#FBF7F2',mut:'rgba(251,247,242,.8)',clay:t.accent,dk:'#FBF7F2',dkt:t.shade,tab:'rgba(10,8,7,.62)',seg:'rgba(10,8,7,.38)'};
  return{isDark:false,glass:true,bg:t.shade,shade:t.shade,card:'rgba(255,255,255,.66)',line:rgba(t.ink,.10),soft:rgba(t.ink,.06),ink:t.ink,mut:rgba(t.ink,.78),clay:t.accent,dk:t.ink,dkt:'#fff',tab:'rgba(255,255,255,.72)',seg:'rgba(255,255,255,.55)'}};
 const SERIF=Platform.select({ios:'Georgia',android:'serif',web:'Georgia',default:'serif'});
@@ -938,27 +938,46 @@ function QuranTab(){
  const{P,s}=useContext(Ctx),[q,setQ]=useState(''),[story,setStory]=useState(null),[surah,setSurah]=useState(null),[all,setAll]=useState(false);
  const norm=x=>x.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[ʿʾ’'\-\s]/g,'');
  const ql=norm(q.trim());
- const list=ql?SURAHS.filter(x=>String(x.n)===ql||norm(x.name).includes(ql)||norm(x.en).includes(ql)):all?SURAHS:SURAHS.slice(0,12);
- const last=s.lastSurah&&SURAHS[s.lastSurah-1],open=n=>{haptic.tap();setSurah(n)};
+ const list=ql?SURAHS.filter(x=>String(x.n)===ql||norm(x.name).includes(ql)||norm(x.en).includes(ql)):all?SURAHS:SURAHS.slice(0,10);
+ const last=s.lastSurah&&SURAHS[s.lastSurah-1],lead=last||SURAHS[0],open=n=>{haptic.tap();setSurah(n)};
+ const SMIST=['dawn','morning','golden','dusk','day','afternoon','night'];
  return<View style={{marginHorizontal:2}}>
-  <PageHead kicker="Read · Listen · Reflect" title="The Quran" sub="All 114 surahs in Arabic, transliteration and English, with audio."/>
-  <Photo2 src={IMG.quran} h={220} style={{marginTop:24}} label="A Quran resting on a wooden stand in a sunlit room"/>
-  {last&&<Pressable accessibilityRole="button" accessibilityLabel={`Continue reading ${last.name}`} onPress={()=>open(last.n)} style={{flexDirection:'row',alignItems:'center',gap:14,marginTop:18,paddingVertical:14,paddingHorizontal:18,borderRadius:99,backgroundColor:P.clay}}>
-   <Ic n="bookmark" s={18} c="#fff"/><View style={{flex:1}}><T keep style={{fontSize:15,fontWeight:'600',color:'#fff'}}>Continue · {last.name}</T></View><Ic n="arrow-forward" s={17} c="#fff"/>
-  </Pressable>}
+  <T style={{fontSize:34,lineHeight:40,fontWeight:'600',letterSpacing:-.6,marginTop:6}}>Quran</T>
+  <T style={{fontSize:16,lineHeight:23,color:P.mut,marginTop:6}}>All 114 surahs in Arabic, transliteration and English, with audio.</T>
 
-  <SectionHead title="Start with these" sub="Short surahs many reverts learn first."/>
-  <View style={{flexDirection:'row',flexWrap:'wrap',gap:8}}>{STARTER_SURAHS.map(n=>{const x=SURAHS[n-1];return<Pressable key={n} accessibilityRole="button" accessibilityLabel={`${x.name}, ${x.en}`} onPress={()=>open(n)} style={({pressed})=>({paddingHorizontal:16,height:44,borderRadius:22,borderWidth:1,borderColor:P.line,flexDirection:'row',alignItems:'center',gap:8,backgroundColor:pressed?P.soft:'transparent'})}><T serif style={{fontSize:16}}>{x.name}</T><T style={{fontFamily:ARABIC_FONT,fontSize:16,lineHeight:26,color:P.clay}}>{x.ar}</T></Pressable>})}</View>
+  <HomeCard onPress={()=>open(lead.n)} label={`${last?'Continue reading':'Begin with'} ${lead.name}`} style={{marginTop:24,overflow:'hidden',padding:0}}>
+   <Image source={IMG.quran} accessible={false} resizeMode="cover" style={{width:'100%',height:190}}/>
+   <View style={{padding:18,flexDirection:'row',alignItems:'center',gap:14}}>
+    <View style={{flex:1}}>
+     <T style={{fontSize:11,fontWeight:'600',letterSpacing:1.2,color:P.clay}}>{last?'CONTINUE READING':'BEGIN HERE'}</T>
+     <T serif style={{fontSize:24,lineHeight:30,marginTop:4}}>{lead.name}</T>
+     <M style={{fontSize:13,marginTop:2}}>{lead.en} · {lead.ayahs} verses</M>
+    </View>
+    <T style={{fontFamily:ARABIC_FONT,fontSize:26,lineHeight:44,color:P.clay}}>{lead.ar}</T>
+    <View style={{width:44,height:44,borderRadius:22,backgroundColor:'#2E2A2A',alignItems:'center',justifyContent:'center'}}><Ic n="arrow-forward" s={18} c="#fff"/></View>
+   </View>
+  </HomeCard>
+
+  <Rail title="Start with these">
+   {STARTER_SURAHS.map((n,i)=>{const x=SURAHS[n-1];return<RailCard key={n} w={132} title={x.name} meta={`${x.en} · ${x.ayahs} verses`} onPress={()=>setSurah(n)}
+    art={<View style={{flex:1}}><MistBg colors={MIST[SMIST[i%SMIST.length]]} id={'sm'+n}/><View style={{position:'absolute',top:0,left:0,right:0,bottom:0,alignItems:'center',justifyContent:'center'}}><T style={{fontFamily:ARABIC_FONT,fontSize:30,lineHeight:54,color:'#FFFFFF'}}>{x.ar}</T></View></View>}/>})}
+  </Rail>
 
   <Rail title="Stories from the Quran">
    {STORIES.map(x=><RailCard key={x.id} img={x.image||IMG.dusk} title={x.title} meta={x.meta} onPress={()=>setStory(x)}/>)}
   </Rail>
 
-  <SectionHead title="All surahs" sub="Search, or scroll to choose where you’d like to read."/>
-  <Field P={P} value={q} onChangeText={setQ} placeholder="Search by name or number" accessibilityLabel="Search surahs" style={{marginBottom:6}}/>
-  {list.map((x,i)=><SurahRow key={x.n} x={x} first={!i} on={s.lastSurah===x.n} onPress={()=>open(x.n)}/>)}
-  {!list.length&&<M style={{padding:18,textAlign:'center',fontSize:14}}>No surah matches “{q}”.</M>}
-  {!ql&&<Pressable accessibilityRole="button" accessibilityState={{expanded:all}} onPress={()=>{haptic.select();setAll(!all)}} style={{marginTop:14,height:48,borderRadius:24,borderWidth:1,borderColor:P.line,alignItems:'center',justifyContent:'center',flexDirection:'row',gap:6}}><T style={{fontSize:14,fontWeight:'600'}}>{all?'Show fewer':'Show all 114 surahs'}</T><Ic n={all?'chevron-up':'chevron-down'} s={15} c={P.mut}/></Pressable>}
+  <T style={{fontSize:21,fontWeight:'600',marginTop:36}}>All surahs</T>
+  <View style={{flexDirection:'row',alignItems:'center',gap:10,marginTop:14,height:50,borderRadius:25,paddingHorizontal:18,backgroundColor:'#FFFFFF',...SOFT_SHADOW}}>
+   <Ic n="search" s={17} c={P.mut}/>
+   <TextInput value={q} onChangeText={setQ} placeholder="Search by name or number" placeholderTextColor={P.mut} accessibilityLabel="Search surahs" style={{flex:1,fontSize:15,color:P.ink,fontFamily:'Inter_400Regular',outlineStyle:'none',height:'100%'}}/>
+   {q?<Pressable accessibilityRole="button" accessibilityLabel="Clear search" onPress={()=>setQ('')} hitSlop={8}><Ic n="close-circle" s={18} c={P.mut}/></Pressable>:null}
+  </View>
+  <HomeCard style={{marginTop:14,paddingHorizontal:14}}>
+   {list.map((x,i)=><SurahRow key={x.n} x={x} first={!i} on={s.lastSurah===x.n} onPress={()=>open(x.n)}/>)}
+   {!list.length&&<M style={{padding:18,textAlign:'center',fontSize:14}}>No surah matches “{q}”.</M>}
+  </HomeCard>
+  {!ql&&<Pressable accessibilityRole="button" accessibilityState={{expanded:all}} onPress={()=>{haptic.select();setAll(!all)}} style={{marginTop:14,height:48,borderRadius:24,borderWidth:1,borderColor:P.edge,backgroundColor:'#FFFFFF',alignItems:'center',justifyContent:'center',flexDirection:'row',gap:6}}><T style={{fontSize:14,fontWeight:'600'}}>{all?'Show fewer':'Show all 114 surahs'}</T><Ic n={all?'chevron-up':'chevron-down'} s={15} c={P.mut}/></Pressable>}
   <View style={{height:24}}/>
   <StoryViewer story={story} close={()=>setStory(null)}/>
   <SurahReader n={surah} close={()=>setSurah(null)}/>
