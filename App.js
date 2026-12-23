@@ -568,14 +568,6 @@ function HomeR2R(){
    </HomeCard>
   </>}
 
-  <Rail title="Quiet the heart" onMore={()=>setTab('devotions')}>
-   {FEELINGS.map((f,i)=><RailCard key={f.id} title={f.label} meta={`${f.duas.length} duas · ${f.line}`} onPress={()=>setLocalSheet({kind:'feeling',item:f})} art={<FeelingArt f={f} i={i}/>}/>)}
-  </Rail>
-
-  <Rail title="Stories from the Quran" onMore={()=>setTab('quran')}>
-   {STORIES.map(x=><RailCard key={x.id} img={x.image||IMG.dusk} title={x.title} meta={x.meta} onPress={()=>setStory(x)}/>)}
-  </Rail>
-
   <HomeSection title={`This ${part}`}/>
   <ReflectionCard/>
   {routine&&<HomeCard style={{marginTop:12,paddingVertical:16}} label={`${routine.title}. ${routine.duas.length} duas`} onPress={()=>setLocalSheet({kind:'routine',item:routine})}>
@@ -585,11 +577,6 @@ function HomeR2R(){
     <Ic n="chevron-forward" s={17} c={P.mut}/>
    </View>
   </HomeCard>}
-
-  <Rail title="Read & reflect" onMore={()=>setTab('library')}>
-   {ARTICLES.filter(x=>x.shelf!=='dua').slice(0,10).map((x,i)=><RailCard key={x.id} img={ARTICLE_IMG[x.id]} title={x.title} meta={`${x.mins} min read`} onPress={()=>openArticle(x.id)}
-    art={<ArtGrad id={'ag'+x.id} a={mixHex(x.color||PASTEL[i%PASTEL.length],'#7A5A50',.18)} b={x.color||PASTEL[i%PASTEL.length]}><Star8 size={40} color="#FFFFFF" opacity={.9}/></ArtGrad>}/>)}
-  </Rail>
 
   <HomeSection title="You’re not on your own"/>
   <HomeCard style={{padding:0,overflow:'hidden'}}>
@@ -718,6 +705,10 @@ function Library(){
  const{P,openArticle,openLearn,openShelf}=useContext(Ctx);
  return<View style={{marginHorizontal:2}}>
   <PageHead kicker="Read & learn" title="Library" sub="Short reads on faith and life as a Muslim. Take a book from the shelf."/>
+  <Rail title="Read & reflect">
+   {ARTICLES.filter(x=>x.shelf!=='dua').slice(0,10).map((x,i)=><RailCard key={x.id} img={ARTICLE_IMG[x.id]} title={x.title} meta={`${x.mins} min read`} onPress={()=>openArticle(x.id)}
+    art={<ArtGrad id={'ag'+x.id} a={mixHex(x.color||PASTEL[i%PASTEL.length],'#7A5A50',.18)} b={x.color||PASTEL[i%PASTEL.length]}><Star8 size={40} color="#FFFFFF" opacity={.9}/></ArtGrad>}/>)}
+  </Rail>
   {SHELVES.map(sh=><View key={sh.id} style={{marginTop:40}}>
    <View style={{flexDirection:'row',alignItems:'flex-end',marginBottom:14}}><View style={{flex:1}}><T serif style={{fontSize:22,lineHeight:28}}>{sh.title}</T><M style={{fontSize:13,marginTop:2}}>{sh.sub}</M></View><Pressable accessibilityRole="button" accessibilityLabel={`See all ${sh.title}`} onPress={()=>openShelf(sh.id)} hitSlop={8}><T style={{fontSize:13,fontWeight:'600',color:P.clay}}>See all</T></Pressable></View>
    <View style={{borderRadius:6,backgroundColor:P.isDark?'#241E1B':'#F7F2EC',paddingTop:18}}>
@@ -824,14 +815,9 @@ function QuranTab(){
   <SectionHead title="Start with these" sub="Short surahs many reverts learn first."/>
   <View style={{flexDirection:'row',flexWrap:'wrap',gap:8}}>{STARTER_SURAHS.map(n=>{const x=SURAHS[n-1];return<Pressable key={n} accessibilityRole="button" accessibilityLabel={`${x.name}, ${x.en}`} onPress={()=>open(n)} style={({pressed})=>({paddingHorizontal:16,height:44,borderRadius:22,borderWidth:1,borderColor:P.line,flexDirection:'row',alignItems:'center',gap:8,backgroundColor:pressed?P.soft:'transparent'})}><T serif style={{fontSize:16}}>{x.name}</T><T style={{fontFamily:ARABIC_FONT,fontSize:16,lineHeight:26,color:P.clay}}>{x.ar}</T></Pressable>})}</View>
 
-  <SectionHead title="Stories from the Quran" sub="Read along, or listen."/>
-  <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{gap:14,paddingRight:8}}>
-   {STORIES.map(x=><Pressable key={x.id} accessibilityRole="button" accessibilityLabel={`${x.title}. ${x.meta}`} onPress={()=>{haptic.tap();setStory(x)}} style={{width:180}}>
-    <Photo2 src={x.image} h={220} style={{borderRadius:18}}/>
-    <T serif numberOfLines={2} style={{fontSize:18,lineHeight:23,marginTop:12}}>{x.title}</T>
-    <M style={{fontSize:12,marginTop:3}}>{x.meta}</M>
-   </Pressable>)}
-  </ScrollView>
+  <Rail title="Stories from the Quran">
+   {STORIES.map(x=><RailCard key={x.id} img={x.image||IMG.dusk} title={x.title} meta={x.meta} onPress={()=>setStory(x)}/>)}
+  </Rail>
 
   <SectionHead title="All surahs" sub="Search, or scroll to choose where you’d like to read."/>
   <Field P={P} value={q} onChangeText={setQ} placeholder="Search by name or number" accessibilityLabel="Search surahs" style={{marginBottom:6}}/>
