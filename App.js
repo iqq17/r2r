@@ -479,6 +479,44 @@ function ReflectionCard(){
   </View>
  </View>
 }
+/* Feeling artwork: soft gradient with a glowing orb, no icons or text (jef: feelings are words only). */
+function FeelingArt({f,i=0}){
+ const lum=(()=>{const h=f.bg.slice(1);const n=[0,2,4].map(i=>parseInt(h.slice(i,i+2),16)/255);return .2126*n[0]+.7152*n[1]+.0722*n[2]})(),id='fa'+f.id,a=mixHex(f.bg,'#8C7F8E',lum>.82?.42:.14),b=mixHex(f.bg,'#FFFFFF',.55),pos=[[30,34],[68,30],[50,58],[36,66],[70,64],[52,40]][i%6];
+ return<Svg style={StyleSheet.absoluteFill} width="100%" height="100%" viewBox="0 0 100 100" preserveAspectRatio="none">
+  <Defs>
+   <SLinear id={id} x1="0" y1="0" x2="0.4" y2="1"><Stop offset="0" stopColor={a}/><Stop offset="1" stopColor={b}/></SLinear>
+   <SRadial id={id+'o'} cx="50%" cy="50%" r="50%"><Stop offset="0" stopColor="#FFFFFF" stopOpacity=".95"/><Stop offset=".25" stopColor="#FFFFFF" stopOpacity=".55"/><Stop offset="1" stopColor="#FFFFFF" stopOpacity="0"/></SRadial>
+  </Defs>
+  <Rect x="0" y="0" width="100" height="100" fill={`url(#${id})`}/>
+  <Circle cx={pos[0]} cy={pos[1]} r="30" fill={`url(#${id}o)`}/>
+  <Circle cx={pos[0]} cy={pos[1]} r="7" fill="#FFFFFF" opacity=".9"/>
+ </Svg>
+}
+/* Home rails (Dec 23, after jef's meditation-app reference): titled rows of square picture cards. */
+function Rail({title,onMore,children}){
+ const{P}=useContext(Ctx);
+ return<View style={{marginTop:34}}>
+  <Pressable disabled={!onMore} accessibilityRole={onMore?'button':undefined} onPress={onMore} style={{flexDirection:'row',alignItems:'center',justifyContent:'space-between',marginBottom:14}}>
+   <T style={{fontSize:21,fontWeight:'600',letterSpacing:-.3}}>{title}</T>
+   {onMore&&<Ic n="chevron-forward" s={20} c={P.ink}/>}
+  </Pressable>
+  <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{marginHorizontal:-20}} contentContainerStyle={{paddingHorizontal:20,gap:14}}>{children}</ScrollView>
+ </View>
+}
+function RailCard({img,art,title,meta,onPress,w=154}){
+ const{P}=useContext(Ctx);
+ return<Pressable accessibilityRole="button" accessibilityLabel={`${title}. ${meta||''}`} onPress={()=>{haptic.tap();onPress()}} style={{width:w}}>
+  <View style={[{width:w,height:w,borderRadius:20,overflow:'hidden',backgroundColor:P.soft},SOFT_SHADOW]}>
+   {img?<Image source={img} accessible={false} resizeMode="cover" style={{width:'100%',height:'100%'}}/>:art}
+  </View>
+  <T numberOfLines={1} style={{fontSize:15,fontWeight:'600',marginTop:10}}>{title}</T>
+  {meta?<M numberOfLines={1} style={{fontSize:12,marginTop:2}}>{meta}</M>:null}
+ </Pressable>
+}
+const ArtGrad=({a,b,id,children})=><View style={{flex:1,alignItems:'center',justifyContent:'center'}}>
+ <Svg style={StyleSheet.absoluteFill} width="100%" height="100%" viewBox="0 0 10 10" preserveAspectRatio="none"><Defs><SLinear id={id} x1="0" y1="0" x2="1" y2="1"><Stop offset="0" stopColor={a}/><Stop offset="1" stopColor={b}/></SLinear></Defs><Rect x="0" y="0" width="10" height="10" fill={`url(#${id})`}/></Svg>
+ {children}
+</View>;
 function HomeCard({children,style,onPress,label}){
  const inner=<View style={[{backgroundColor:'#FFFFFF',borderRadius:22,padding:18},SOFT_SHADOW,style]}>{children}</View>;
  return onPress?<Pressable accessibilityRole="button" accessibilityLabel={label} onPress={()=>{haptic.tap();onPress()}}>{inner}</Pressable>:inner;
@@ -491,8 +529,8 @@ function HomeSection({title,action,onAction}){
  </View>
 }
 function HomeR2R(){
- const{P,s,now,setSheet,openLearn,openShelf,openLesson,setTab}=useContext(Ctx),d=new Date(now);
- const ref=reflectionFor(d),url=SRC_URL(ref.src),hj=hijri(d),routine=routineForNow(d),[sheet,setLocalSheet]=useState(null);
+ const{P,s,now,setSheet,openLearn,openShelf,openLesson,openGuide,openArticle,setTab}=useContext(Ctx),d=new Date(now);
+ const ref=reflectionFor(d),url=SRC_URL(ref.src),hj=hijri(d),routine=routineForNow(d),[sheet,setLocalSheet]=useState(null),[story,setStory]=useState(null);
  const doneN=FLAT.filter(l=>lessonDone(l,s)).length,nextL=FLAT.find(l=>!lessonDone(l,s)),pct=FLAT.length?doneN/FLAT.length:0;
  const h=d.getHours(),part=h<5?'night':h<12?'morning':h<17?'afternoon':'evening';
  const Tile=({bg,icon,t,line,go})=><Pressable accessibilityRole="button" accessibilityLabel={`${t}. ${line}`} onPress={()=>{haptic.tap();go()}} style={{flex:1}}>
@@ -508,21 +546,19 @@ function HomeR2R(){
  return<View style={{marginHorizontal:2}}>
   <PrayerHero/>
 
-  <HomeSection title="Where to begin"/>
-  <View style={{flexDirection:'row',gap:12}}>
-   <Tile bg="#F3DFE0" icon="leaf-outline" t="New to Islam" line="Your step-by-step path" go={()=>openLearn('path')}/>
-   <Tile bg="#E7E1F2" icon="compass-outline" t="Soul searching" line="Big questions, honest answers" go={()=>openShelf('soul')}/>
-  </View>
+  <Rail title="Start here" onMore={()=>openLearn('path')}>
+   <RailCard img={IMG.path} title="New to Islam" meta={`Path · ${FLAT.length} short lessons`} onPress={()=>openLearn('path')}/>
+   <RailCard img={IMG.soul} title="Soul searching" meta="Big questions, honest answers" onPress={()=>openShelf('soul')}/>
+   <RailCard img={IMG.wudu} title="How to make wudu" meta="8 steps · 3 min" onPress={()=>openGuide('wudhu')}/>
+   <RailCard img={IMG.worship} title="How to pray" meta="Step by step, each prayer" onPress={()=>openGuide('salah')}/>
+  </Rail>
 
-  {nextL&&<>
-   <HomeSection title="Your path" action="View all" onAction={()=>openLearn('path')}/>
+  {nextL&&doneN>0&&<>
+   <HomeSection title="Continue" action="View all" onAction={()=>openLearn('path')}/>
    <HomeCard label={`Continue: ${nextL.title}`} onPress={()=>openLesson(nextL.id)}>
     <View style={{flexDirection:'row',alignItems:'center',gap:14}}>
      <View style={{width:52,height:52,borderRadius:16,backgroundColor:tint(P.clay,.08),alignItems:'center',justifyContent:'center'}}><T serif style={{fontSize:20,color:P.clay}}>{String(doneN+1).padStart(2,'0')}</T></View>
-     <View style={{flex:1}}>
-      <T style={{fontSize:12,fontWeight:'700',letterSpacing:1.2,color:P.mut}}>{doneN?'UP NEXT':'START HERE'}</T>
-      <T style={{fontSize:17,lineHeight:22,fontWeight:'600',marginTop:3}} numberOfLines={2}>{nextL.title}</T>
-     </View>
+     <View style={{flex:1}}><T style={{fontSize:12,fontWeight:'700',letterSpacing:1.2,color:P.mut}}>UP NEXT</T><T style={{fontSize:17,lineHeight:22,fontWeight:'600',marginTop:3}} numberOfLines={2}>{nextL.title}</T></View>
      <View style={{width:38,height:38,borderRadius:19,backgroundColor:P.clay,alignItems:'center',justifyContent:'center'}}><Ic n="play" s={15} c="#fff"/></View>
     </View>
     <View style={{flexDirection:'row',alignItems:'center',gap:10,marginTop:16}}>
@@ -531,6 +567,14 @@ function HomeR2R(){
     </View>
    </HomeCard>
   </>}
+
+  <Rail title="Quiet the heart" onMore={()=>setTab('devotions')}>
+   {FEELINGS.map((f,i)=><RailCard key={f.id} title={f.label} meta={`${f.duas.length} duas · ${f.line}`} onPress={()=>setLocalSheet({kind:'feeling',item:f})} art={<FeelingArt f={f} i={i}/>}/>)}
+  </Rail>
+
+  <Rail title="Stories from the Quran" onMore={()=>setTab('quran')}>
+   {STORIES.map(x=><RailCard key={x.id} img={x.image||IMG.dusk} title={x.title} meta={x.meta} onPress={()=>setStory(x)}/>)}
+  </Rail>
 
   <HomeSection title={`This ${part}`}/>
   <ReflectionCard/>
@@ -541,6 +585,11 @@ function HomeR2R(){
     <Ic n="chevron-forward" s={17} c={P.mut}/>
    </View>
   </HomeCard>}
+
+  <Rail title="Read & reflect" onMore={()=>setTab('library')}>
+   {ARTICLES.filter(x=>x.shelf!=='dua').slice(0,10).map((x,i)=><RailCard key={x.id} img={ARTICLE_IMG[x.id]} title={x.title} meta={`${x.mins} min read`} onPress={()=>openArticle(x.id)}
+    art={<ArtGrad id={'ag'+x.id} a={mixHex(x.color||PASTEL[i%PASTEL.length],'#7A5A50',.18)} b={x.color||PASTEL[i%PASTEL.length]}><Star8 size={40} color="#FFFFFF" opacity={.9}/></ArtGrad>}/>)}
+  </Rail>
 
   <HomeSection title="You’re not on your own"/>
   <HomeCard style={{padding:0,overflow:'hidden'}}>
@@ -565,6 +614,7 @@ function HomeR2R(){
   </View>
   <M style={{fontSize:12,textAlign:'center',marginTop:14,marginBottom:84}}>{R2R_INFO.name} · {R2R_INFO.tagline}</M>
   <DuaSheet open={sheet} close={()=>setLocalSheet(null)}/>
+  <StoryViewer story={story} close={()=>setStory(null)}/>
  </View>
 }
 function QiblaSheet({open,close}){return<Sheet open={open} onClose={close}><Qibla/><View style={{height:12}}/></Sheet>}
@@ -634,14 +684,16 @@ function Devotions(){
   <View style={{marginTop:44}}><FeatureArticle id="best-times"/></View>
 
   <SectionHead title="How are you feeling?" sub="Duas for what’s on your heart."/>
-  <View style={{flexDirection:'row',flexWrap:'wrap',gap:8}}>
-   {feelings.map(f=><Pressable key={f.id} accessibilityRole="button" accessibilityLabel={`I am feeling ${f.label}. ${f.line}`} onPress={()=>{haptic.tap();setSheet({kind:'feeling',item:f})}} style={({pressed})=>({paddingHorizontal:16,height:44,borderRadius:22,borderWidth:1,borderColor:P.line,justifyContent:'center',backgroundColor:pressed?P.soft:'transparent'})}>
-    <T serif style={{fontSize:16}}>{f.label}</T>
+  <View style={{flexDirection:'row',flexWrap:'wrap',justifyContent:'space-between',rowGap:22}}>
+   {feelings.map((f,i)=><Pressable key={f.id} accessibilityRole="button" accessibilityLabel={`I am feeling ${f.label}. ${f.line}`} onPress={()=>{haptic.tap();setSheet({kind:'feeling',item:f})}} style={{width:'47.5%'}}>
+    <View style={[{width:'100%',aspectRatio:1,borderRadius:20,overflow:'hidden',backgroundColor:P.soft},SOFT_SHADOW]}><FeelingArt f={f} i={i}/></View>
+    <T style={{fontSize:16,fontWeight:'600',marginTop:10}}>{f.label}</T>
+    <M numberOfLines={1} style={{fontSize:12,marginTop:2}}>{f.duas.length} duas · {f.line}</M>
    </Pressable>)}
-   <Pressable accessibilityRole="button" accessibilityState={{expanded:more}} onPress={()=>{haptic.select();setMore(!more)}} style={{paddingHorizontal:16,height:44,borderRadius:22,justifyContent:'center',flexDirection:'row',alignItems:'center',gap:6,backgroundColor:tint(P.clay,P.isDark?.18:.08)}}>
-    <T style={{fontSize:14,fontWeight:'600',color:P.clay}}>{more?'Fewer':`${FEELINGS.length-6} more`}</T><Ic n={more?'remove':'add'} s={15} c={P.clay}/>
-   </Pressable>
   </View>
+  <Pressable accessibilityRole="button" accessibilityState={{expanded:more}} onPress={()=>{haptic.select();setMore(!more)}} style={{marginTop:22,alignSelf:'center',paddingHorizontal:20,height:44,borderRadius:22,justifyContent:'center',flexDirection:'row',alignItems:'center',gap:6,backgroundColor:'#FFFFFF',borderWidth:1,borderColor:P.edge}}>
+   <T style={{fontSize:14,fontWeight:'600'}}>{more?'Show fewer':`All ${FEELINGS.length} feelings`}</T><Ic n={more?'chevron-up':'chevron-down'} s={15} c={P.mut}/>
+  </Pressable>
 
   <Fold title="Morning & evening" count={`${ROUTINES.length} sets`} sub="The daily remembrance">
    {ROUTINES.map((r,i)=><Row key={r.id} first={!i} serif title={r.title} sub={`${r.duas.length} duas · ${r.sub}`} onPress={()=>setSheet({kind:'routine',item:r})}/>)}
@@ -877,10 +929,10 @@ function App(){
  return<Ctx.Provider value={c}><View style={{flex:1,backgroundColor:P.bg}}><StatusBar barStyle={dark?'light-content':'dark-content'}/>
   {P.flat?<Glow/>:<Backdrop tab={tab} sy={sy}/>}
   <A.ScrollView key={tab} onScroll={onScroll} scrollEventThrottle={16} contentContainerStyle={{paddingBottom:askOpen?170:110}} showsVerticalScrollIndicator={false}><View style={{width:'100%',maxWidth:600,alignSelf:'center',paddingHorizontal:18,paddingTop:P.flat?ins.top+14:ins.top+Math.round(Math.min(250,Math.max(150,winH*.3)))}}><GlassCtx.Provider value={P.isDark&&!P.flat}><V/></GlassCtx.Provider></View></A.ScrollView>
-  <View style={{position:'absolute',bottom:0,left:0,right:0,flexDirection:'row',backgroundColor:P.bg,borderTopWidth:1,borderColor:P.line,paddingTop:10,paddingBottom:Math.max(ins.bottom,12)+8,backgroundColor:P.tab,...GLASS}}>
-   {tabs.map(t=>{const sel=navOn===t[0],color=sel?P.clay:navMuted;const icon={home:'home',library:'book',devotions:'heart'}[t[0]];return <Pressable key={t[0]} accessibilityRole="tab" accessibilityState={{selected:sel}} onPress={()=>{if(!sel)haptic.select();setTab(t[0])}} style={{flex:1,alignItems:'center',gap:4,minHeight:44}}>{t[0]==='worship'?<MosqueIcon size={22} color={color}/>:t[0]==='quran'?<QuranIcon size={22} color={color}/>:<Feather name={icon} size={22} color={color}/>}<T raw style={{fontSize:11,lineHeight:13,color,fontWeight:sel?'700':'500',letterSpacing:.2}}>{t[1]}</T></Pressable>})}</View>
+  <View style={{position:'absolute',bottom:Math.max(ins.bottom,10)+6,left:14,right:14,maxWidth:520,alignSelf:'center',marginHorizontal:'auto',flexDirection:'row',padding:6,borderRadius:32,backgroundColor:'rgba(255,255,255,.86)',borderWidth:1,borderColor:'rgba(255,255,255,.9)',...GLASS,shadowColor:'#3A2218',shadowOpacity:.12,shadowRadius:24,shadowOffset:{width:0,height:8},elevation:8}}>
+   {tabs.map(t=>{const sel=navOn===t[0],color=sel?P.clay:navMuted;const icon={home:'home',library:'book',devotions:'heart'}[t[0]];return <Pressable key={t[0]} accessibilityRole="tab" accessibilityState={{selected:sel}} onPress={()=>{if(!sel)haptic.select();setTab(t[0])}} style={{flex:1,alignItems:'center',justifyContent:'center',gap:3,minHeight:52,borderRadius:26,backgroundColor:sel?tint(P.clay,.09):'transparent'}}>{t[0]==='worship'?<MosqueIcon size={22} color={color}/>:t[0]==='quran'?<QuranIcon size={22} color={color}/>:<Feather name={icon} size={22} color={color}/>}<T raw style={{fontSize:11,lineHeight:13,color,fontWeight:sel?'700':'500',letterSpacing:.2}}>{t[1]}</T></Pressable>})}</View>
   {askOpen&&<Pressable accessibilityRole="button" onPress={()=>setQuestionForm(true)} style={{position:'absolute',right:18,bottom:78+ins.bottom,flexDirection:'row',alignItems:'center',gap:8,backgroundColor:P.clay,borderRadius:99,paddingVertical:13,paddingHorizontal:19,shadowColor:'#30231c',shadowOpacity:.2,shadowRadius:8,shadowOffset:{width:0,height:4},elevation:4}}><Ic n="add" s={18} c="#fff"/><T style={{color:'#fff',fontSize:13,fontWeight:'600'}}>Ask a question</T></Pressable>}
-  {tab==='home'&&<NoorFab bottom={74+Math.max(ins.bottom,12)}/>}
+  {tab==='home'&&<NoorFab bottom={82+Math.max(ins.bottom,10)}/>}
   <GuideView guide={guide} gs={gs} jump={jumpGuide} close={()=>setGuide(null)}/>
   <Sheets sheet={sheet} close={()=>setSheet(null)}/>
   <QuestionForm open={questionForm} close={()=>setQuestionForm(false)}/>
