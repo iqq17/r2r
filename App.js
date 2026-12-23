@@ -328,9 +328,93 @@ function Fold({title,count,children,open:start=false,sub}){
 
 /* ---------- Home ---------- */
 function R2RLogo({h=34}){return<Image source={require('./assets/r2r-logo.jpg')} accessibilityLabel="Revert 2 Reality" resizeMode="contain" style={{height:h,width:Math.round(h*222/99),borderRadius:6}}/>}
+/* ---------- Noor: the app's companion, a little lantern (original R2R character) ---------- */
+const NOOR={red:'#D2141A',deep:'#A90F14',gold:'#C9A25A',goldDk:'#9C7A3A',glass:'#FFF3DA',ink:'#342C27',cheek:'#F3A19C'};
+function Noor({size=64,mood='idle',still}){
+ const reduced=useReducedMotion(),[blink,setBlink]=useState(false),calm=reduced||still;
+ useEffect(()=>{if(calm||mood!=='idle')return;let t2;const t=setInterval(()=>{setBlink(true);t2=setTimeout(()=>setBlink(false),150)},4200);return()=>{clearInterval(t);clearTimeout(t2)}},[calm,mood]);
+ const happy=mood==='cheer',w=size,h=Math.round(size*1.25);
+ return<View accessible={false} style={{width:w,height:h,alignItems:'center',justifyContent:'center'}}>
+  <A.View pointerEvents="none" style={{position:'absolute',width:w*1.25,height:w*1.25,top:h*.36-w*.4,...(calm?null:{animationName:{from:{opacity:.55,transform:[{scale:.94}]},to:{opacity:1,transform:[{scale:1.04}]}},animationDuration:'2600ms',animationIterationCount:'infinite',animationDirection:'alternate',animationTimingFunction:EASE_IN_OUT})}}>
+   <Svg width="100%" height="100%" viewBox="0 0 100 100"><Defs><SRadial id="noorglow" cx="50%" cy="50%" r="50%"><Stop offset="0" stopColor="#FFC870" stopOpacity=".55"/><Stop offset="1" stopColor="#FFC870" stopOpacity="0"/></SRadial></Defs><Circle cx="50" cy="50" r="50" fill="url(#noorglow)"/></Svg>
+  </A.View>
+  <A.View style={calm?null:{transformOrigin:'50% 4%',animationName:{from:{transform:[{rotate:'-3deg'},{translateY:0}]},to:{transform:[{rotate:'3deg'},{translateY:-2}]}},animationDuration:happy?'700ms':'3200ms',animationIterationCount:'infinite',animationDirection:'alternate',animationTimingFunction:EASE_IN_OUT}}>
+   <Svg width={w} height={h} viewBox="0 0 80 100">
+    <Defs><SRadial id="noorwin" cx="50%" cy="45%" r="60%"><Stop offset="0" stopColor="#FFFBF2"/><Stop offset="1" stopColor="#FFE3A8"/></SRadial></Defs>
+    <Circle cx="40" cy="7" r="4.2" fill="none" stroke={NOOR.goldDk} strokeWidth="2.4"/>
+    <Rect x="37.5" y="10.5" width="5" height="6" rx="1.5" fill={NOOR.goldDk}/>
+    <Path d="M21 31 Q23 16 40 15 Q57 16 59 31 Z" fill={NOOR.red}/>
+    <Rect x="18" y="29" width="44" height="6" rx="3" fill={NOOR.gold}/>
+    <Path d="M20 35 H60 Q65 35 65 42 V70 Q65 81 54 83 H26 Q15 81 15 70 V42 Q15 35 20 35 Z" fill={NOOR.red}/>
+    <Path d="M20 37 Q17 38 17 43 V69 Q17 78 24 80" fill="none" stroke={NOOR.deep} strokeWidth="1.4" opacity=".55"/>
+    <Rect x="23" y="40" width="34" height="37" rx="14" fill="url(#noorwin)"/>
+    {happy?<><Path d="M29.5 56 Q33 51.5 36.5 56" fill="none" stroke={NOOR.ink} strokeWidth="2.2" strokeLinecap="round"/><Path d="M43.5 56 Q47 51.5 50.5 56" fill="none" stroke={NOOR.ink} strokeWidth="2.2" strokeLinecap="round"/></>
+     :blink?<><Rect x="30" y="54.2" width="6" height="1.8" rx=".9" fill={NOOR.ink}/><Rect x="44" y="54.2" width="6" height="1.8" rx=".9" fill={NOOR.ink}/></>
+     :<><Circle cx="33" cy="55" r="3" fill={NOOR.ink}/><Circle cx="47" cy="55" r="3" fill={NOOR.ink}/><Circle cx="34" cy="53.9" r=".9" fill="#fff"/><Circle cx="48" cy="53.9" r=".9" fill="#fff"/></>}
+    <Circle cx="28.5" cy="62" r="3.2" fill={NOOR.cheek} opacity=".75"/><Circle cx="51.5" cy="62" r="3.2" fill={NOOR.cheek} opacity=".75"/>
+    {happy?<Path d="M35.5 61 Q40 67.5 44.5 61 Z" fill={NOOR.ink}/>:<Path d="M37 61.5 Q40 64.5 43 61.5" fill="none" stroke={NOOR.ink} strokeWidth="1.9" strokeLinecap="round"/>}
+    <Path d="M26 83 H54 L50 91 H30 Z" fill={NOOR.gold}/>
+    <Rect x="33" y="91" width="14" height="4.5" rx="2.2" fill={NOOR.goldDk}/>
+   </Svg>
+  </A.View>
+ </View>
+}
+/* What Noor suggests right now: one line and one action, from the app's own state. */
+function noorSays({s,now,next,openLesson,openGuide,setTab}){
+ const d=new Date(now),h=d.getHours(),nm=s.name?`, ${s.name}`:'',greet=h<12?'Good morning':h<17?'Good afternoon':'Good evening';
+ const days=s.days||[],last=days.length?new Date(days[days.length-1]+'T12:00'):null,away=last?Math.floor((d-last)/864e5):0;
+ const nextL=FLAT.find(l=>!lessonDone(l,s)),started=FLAT.some(l=>lessonDone(l,s)),mins=(next.t-now)/6e4;
+ if(mins>0&&mins<=40)return{line:`${next.n} is in ${dur(next.t-now)}. Would a quick refresher help?`,cta:`How to pray ${next.n}`,go:()=>openGuide('salah',next.n)};
+ if(away>=3&&nextL)return{line:`Welcome back${nm}. It’s lovely to see you. Shall we pick up where you left off?`,cta:nextL.title,go:()=>openLesson(nextL.id)};
+ if(d.getDay()===5&&h<13)return{line:`Jumuʿah Mubārak${nm}. Friday is a good day for extra duas and Sūrat al-Kahf.`,cta:'Open the Quran',go:()=>setTab('quran')};
+ if(!started&&(s.goals||[]).includes('pray')&&!s.done.includes('wudhu'))return{line:`${greet}${nm}. Prayer starts with wudu. I’ll walk you through it, step by step.`,cta:'How to make wudu',go:()=>openGuide('wudhu')};
+ if(!started&&nextL)return{line:`${greet}${nm}. Your first lesson is about the shahada. It takes about four minutes.`,cta:'Start the first lesson',go:()=>openLesson(nextL.id)};
+ if(nextL)return{line:`${greet}${nm}. Next on your path: ${nextL.title}.`,cta:'Continue',go:()=>openLesson(nextL.id)};
+ return{line:`${greet}${nm}. You’ve finished the path, Māshāʾ Allāh. There’s plenty more to read in the Library.`,cta:'Open the Library',go:()=>setTab('library')};
+}
+function NoorCompanion({onFeel}){
+ const{P,s,now,openLesson,openGuide,setTab}=useContext(Ctx),{next}=pst(s.loc,new Date(now));
+ const say=noorSays({s,now,next,openLesson,openGuide,setTab}),reduced=useReducedMotion();
+ return<A.View style={[{marginTop:26,borderRadius:22,backgroundColor:P.soft,overflow:'hidden'},enter(reduced,380,10,120)]}>
+  <View style={{flexDirection:'row',gap:12,padding:16,paddingLeft:10}}>
+   <Pressable accessibilityRole="button" accessibilityLabel="Noor, your companion. Tell Noor how you’re feeling" onPress={()=>{haptic.tap();onFeel()}} hitSlop={6}><Noor size={60}/></Pressable>
+   <View style={{flex:1,paddingTop:2}}>
+    <T style={{fontSize:11,fontWeight:'700',letterSpacing:1.4,color:P.clay}}>NOOR</T>
+    <T style={{fontSize:15,lineHeight:22,marginTop:4,color:P.ink}}>{say.line}</T>
+    <Pressable accessibilityRole="button" onPress={()=>{haptic.tap();say.go()}} hitSlop={6} style={{flexDirection:'row',alignItems:'center',gap:5,minHeight:34,alignSelf:'flex-start',marginTop:4}}><T style={{fontSize:14,fontWeight:'700',color:P.clay}}>{say.cta}</T><Ic n="arrow-forward" s={14} c={P.clay}/></Pressable>
+   </View>
+  </View>
+  <View style={{height:StyleSheet.hairlineWidth*2,backgroundColor:P.isDark?P.line:'#F0E3DE',marginHorizontal:16}}/>
+  <Pressable accessibilityRole="button" onPress={()=>{haptic.tap();onFeel()}} style={({pressed})=>({flexDirection:'row',alignItems:'center',gap:10,paddingHorizontal:18,minHeight:50,backgroundColor:pressed?'rgba(0,0,0,.03)':'transparent'})}>
+   <Ic n="heart-outline" s={17} c={P.clay}/><T style={{flex:1,fontSize:14,fontWeight:'600'}}>How are you feeling today?</T><Ic n="chevron-forward" s={16} c={P.mut}/>
+  </Pressable>
+ </A.View>
+}
+function NoorSheet({open,close,pick}){
+ const{P}=useContext(Ctx);
+ return<Sheet open={open} onClose={close}>
+  <View style={{flexDirection:'row',alignItems:'center',gap:12}}>
+   <Noor size={46} still/>
+   <View style={{flex:1}}><T serif style={{fontSize:24,lineHeight:30}}>How are you feeling?</T><M style={{fontSize:14,marginTop:2}}>Pick a word and I’ll find a dua for it.</M></View>
+  </View>
+  <View style={{flexDirection:'row',flexWrap:'wrap',gap:8}}>
+   {FEELINGS.map(f=><Pressable key={f.id} accessibilityRole="button" accessibilityLabel={`I am feeling ${f.label}`} onPress={()=>{haptic.tap();pick(f)}} style={({pressed})=>({paddingHorizontal:14,height:40,borderRadius:20,borderWidth:1,borderColor:P.line,justifyContent:'center',backgroundColor:pressed?P.soft:'transparent'})}><T style={{fontSize:14,fontWeight:'600'}}>{f.label}</T></Pressable>)}
+  </View>
+  <View style={{height:StyleSheet.hairlineWidth*2,backgroundColor:P.line,marginTop:4}}/>
+  <View>
+   <T style={{fontSize:15,fontWeight:'700'}}>Would you rather talk to someone?</T>
+   <M style={{fontSize:13,lineHeight:19,marginTop:2}}>The Revert 2 Reality team is happy to help. For questions about rulings, a teacher is always best.</M>
+   <View style={{flexDirection:'row',gap:10,marginTop:12}}>
+    <Pressable accessibilityRole="button" onPress={()=>Linking.openURL(R2R_INFO.tel).catch(()=>{})} style={{flex:1,height:46,borderRadius:23,borderWidth:1,borderColor:P.edge,flexDirection:'row',alignItems:'center',justifyContent:'center',gap:8}}><Ic n="call-outline" s={16} c={P.clay}/><T style={{fontSize:14,fontWeight:'600'}}>Call</T></Pressable>
+    <Pressable accessibilityRole="button" onPress={()=>Linking.openURL('mailto:'+R2R_INFO.email).catch(()=>{})} style={{flex:1,height:46,borderRadius:23,borderWidth:1,borderColor:P.edge,flexDirection:'row',alignItems:'center',justifyContent:'center',gap:8}}><Ic n="mail-outline" s={16} c={P.clay}/><T style={{fontSize:14,fontWeight:'600'}}>Email</T></Pressable>
+   </View>
+  </View>
+ </Sheet>
+}
 function HomeR2R(){
  const{P,s,now,setSheet,openLearn,openShelf,setTab,setQiblaOpen}=useContext(Ctx),d=new Date(now),st=pst(s.loc,d),{next,cur,T:TM}=st,on=(cur||next).n;
  const ref=reflectionFor(d),url=SRC_URL(ref.src),q=Math.round(qibla(s.loc)),hj=hijri(d);
+ const[noorOpen,setNoorOpen]=useState(false),[feel,setFeel]=useState(null);
  const Box=({bg,icon,t,line,go})=><Pressable accessibilityRole="button" accessibilityLabel={`${t}. ${line}`} onPress={()=>{haptic.tap();go()}} style={{flex:1,minHeight:150,borderRadius:22,padding:16,backgroundColor:P.isDark?mixHex(bg,'#1D1816',.66):bg,justifyContent:'space-between'}}>
   <View style={{width:40,height:40,borderRadius:20,backgroundColor:P.isDark?'rgba(255,255,255,.12)':'rgba(255,255,255,.7)',alignItems:'center',justifyContent:'center'}}><Ic n={icon} s={19} c={P.clay}/></View>
   <View style={{marginTop:28}}><T serif style={{fontSize:20,lineHeight:25}}>{t}</T><M style={{fontSize:13,lineHeight:18,marginTop:3}}>{line}</M></View>
@@ -346,7 +430,9 @@ function HomeR2R(){
    <M style={{fontSize:16,lineHeight:23,marginTop:6}}>Wherever you are on your journey, you’re in the right place.</M>
   </View>
 
-  <View style={{flexDirection:'row',gap:12,marginTop:26}}>
+  <NoorCompanion onFeel={()=>setNoorOpen(true)}/>
+
+  <View style={{flexDirection:'row',gap:12,marginTop:22}}>
    <Box bg="#F2DEE0" icon="leaf-outline" t="New to Islam" line="Start your step-by-step path" go={()=>openLearn('path')}/>
    <Box bg="#E8E1F3" icon="compass-outline" t="Soul searching" line="Big questions, honest answers" go={()=>openShelf('soul')}/>
   </View>
@@ -391,6 +477,8 @@ function HomeR2R(){
    {R2R_INFO.social.map(([ic,u])=><Pressable key={u} accessibilityRole="link" accessibilityLabel={ic.replace('logo-','')} onPress={()=>Linking.openURL(u).catch(()=>{})} style={{width:44,height:44,borderRadius:22,borderWidth:1,borderColor:P.line,alignItems:'center',justifyContent:'center'}}><Ic n={ic} s={18} c={P.ink}/></Pressable>)}
   </View>
   <M style={{fontSize:12,textAlign:'center',marginTop:14,marginBottom:20}}>{R2R_INFO.name} · {R2R_INFO.tagline}</M>
+  <NoorSheet open={noorOpen} close={()=>setNoorOpen(false)} pick={f=>{setNoorOpen(false);setTimeout(()=>setFeel({kind:'feeling',item:f}),280)}}/>
+  <DuaSheet open={feel} close={()=>setFeel(null)}/>
  </View>
 }
 function QiblaSheet({open,close}){return<Sheet open={open} onClose={close}><Qibla/><View style={{height:12}}/></Sheet>}
@@ -1508,7 +1596,7 @@ function FinishScreen({unit,lesson,accuracy,mins,streak,unitDone,onDone}){
   <View style={{flex:1,alignItems:'center',justifyContent:'center'}}>
    <View style={{width:210,height:210,alignItems:'center',justifyContent:'center'}}>
     <A.View style={{position:'absolute',...(reduced?null:{animationName:{from:{transform:[{rotate:'0deg'}]},to:{transform:[{rotate:'360deg'}]}},animationDuration:'24000ms',animationIterationCount:'infinite',animationTimingFunction:'linear'})}}><Star8 size={210} color={unit.color} opacity={.14}/></A.View>
-    <A.View style={{width:120,height:120,borderRadius:60,backgroundColor:unit.color,borderBottomWidth:8,borderColor:unit.edge,alignItems:'center',justifyContent:'center',...(reduced?{animationName:fadeKF,animationDuration:'200ms',animationFillMode:'both'}:{animationName:{from:{opacity:0,transform:[{scale:.9}]},'60%':{opacity:1,transform:[{scale:1.06}]},to:{opacity:1,transform:[{scale:1}]}},animationDuration:'520ms',animationTimingFunction:EASE_OUT,animationFillMode:'both'})}}><Ic n={unitDone?'trophy':'star'} s={56} c="#fff"/></A.View>
+    <A.View style={reduced?{animationName:fadeKF,animationDuration:'200ms',animationFillMode:'both'}:{animationName:{from:{opacity:0,transform:[{scale:.9}]},'60%':{opacity:1,transform:[{scale:1.06}]},to:{opacity:1,transform:[{scale:1}]}},animationDuration:'520ms',animationTimingFunction:EASE_OUT,animationFillMode:'both'}}><Noor size={112} mood="cheer"/></A.View>
    </View>
    <A.View style={[{alignItems:'center'},enter(reduced,300,10,180)]}><T serif style={{fontSize:34,lineHeight:40,marginTop:6,textAlign:'center'}}>{unitDone?'Unit complete!':'Lesson complete!'}</T>
    <M style={{fontSize:16,lineHeight:23,textAlign:'center',marginTop:6,paddingHorizontal:10}}>{unitDone?`You finished “${unit.title}”. `:`“${lesson.title}” is done. `}{line}</M></A.View>
@@ -1530,7 +1618,7 @@ function Celebrate({info,close}){
  const streak=streakOf(s.days,now);
  return<Sheet open={!!info} onClose={close}>
   <View style={{alignItems:'center',paddingTop:8}}>
-   <A.View style={{width:96,height:96,borderRadius:48,backgroundColor:info.color,borderBottomWidth:6,borderColor:info.edge,alignItems:'center',justifyContent:'center',...(reduced?null:{animationName:{from:{opacity:0,transform:[{scale:.9}]},'60%':{opacity:1,transform:[{scale:1.06}]},to:{opacity:1,transform:[{scale:1}]}},animationDuration:'480ms',animationDelay:'160ms',animationTimingFunction:EASE_OUT,animationFillMode:'both'})}}><Ic n="star" s={46} c="#fff"/></A.View>
+   <A.View style={reduced?null:{animationName:{from:{opacity:0,transform:[{scale:.9}]},'60%':{opacity:1,transform:[{scale:1.06}]},to:{opacity:1,transform:[{scale:1}]}},animationDuration:'480ms',animationDelay:'160ms',animationTimingFunction:EASE_OUT,animationFillMode:'both'}}><Noor size={90} mood="cheer"/></A.View>
    <T serif style={{fontSize:28,lineHeight:34,marginTop:16,textAlign:'center'}}>Practice complete</T>
    <M style={{fontSize:15,lineHeight:21,textAlign:'center',marginTop:4,paddingHorizontal:12}}>You finished “{info.title}”. May Allah make it easy for you.</M>
   </View>
