@@ -69,7 +69,7 @@ function Glow(){
   </Svg>
  </View>
 }
-const makeP=(tab,mode)=>{if(tab==='home'&&mode==='light')return{...FLATP.light,bg:'#F7F3F0',tab:'rgba(247,243,240,.94)'};if(FLAT_TABS.includes(tab))return FLATP[mode];const t=(THEMES[tab]||THEMES.home)[mode];
+const makeP=(tab,mode)=>{if((tab==='home'||tab==='worship'||tab==='prayer')&&mode==='light')return{...FLATP.light,bg:'#F7F3F0',tab:'rgba(247,243,240,.94)'};if(FLAT_TABS.includes(tab))return FLATP[mode];const t=(THEMES[tab]||THEMES.home)[mode];
  if(mode==='dark')return{isDark:true,glass:true,bg:t.shade,shade:t.shade,card:'rgba(255,255,255,.10)',line:'rgba(255,255,255,.15)',soft:'rgba(255,255,255,.11)',ink:'#FBF7F2',mut:'rgba(251,247,242,.8)',clay:t.accent,dk:'#FBF7F2',dkt:t.shade,tab:'rgba(10,8,7,.62)',seg:'rgba(10,8,7,.38)'};
  return{isDark:false,glass:true,bg:t.shade,shade:t.shade,card:'rgba(255,255,255,.66)',line:rgba(t.ink,.10),soft:rgba(t.ink,.06),ink:t.ink,mut:rgba(t.ink,.78),clay:t.accent,dk:t.ink,dkt:'#fff',tab:'rgba(255,255,255,.72)',seg:'rgba(255,255,255,.55)'}};
 const SERIF=Platform.select({ios:'Georgia',android:'serif',web:'Georgia',default:'serif'});
@@ -606,27 +606,60 @@ function HomeR2R(){
 }
 function QiblaSheet({open,close}){return<Sheet open={open} onClose={close}><Qibla/><View style={{height:12}}/></Sheet>}
 
-/* ---------- Worship ---------- */
+/* ---------- Worship (Dec 23 v2): calm and decluttered, same language as Home ---------- */
+const PRAYER_MIST={Fajr:'dawn',Dhuhr:'day',Asr:'afternoon',Maghrib:'dusk',Isha:'night'};
 function Worship(){
- const{P,s,now,openGuide}=useContext(Ctx),st=pst(s.loc,new Date(now)),on=(st.cur||st.next).n;
+ const{P,s,up,now,openGuide,setQiblaOpen,locate}=useContext(Ctx),d=new Date(now),st=pst(s.loc,d),{cur,next,T:TM}=st,on=(cur||next).n,dk=dkey(d),q=Math.round(qibla(s.loc));
+ const prayedN=ORDER.filter(n=>s.prayed[dk+n]).length;
+ const Row=({n,i})=>{const passed=TM[n]<=d,done=!!s.prayed[dk+n],isNext=n===next.n,mist=MIST[PRAYER_MIST[n]];
+  return<View style={{flexDirection:'row',alignItems:'center',gap:14,paddingVertical:14,borderTopWidth:i?StyleSheet.hairlineWidth*2:0,borderColor:P.line}}>
+   <Pressable accessibilityRole="button" accessibilityLabel={`How to pray ${n}. ${RK[n]} units at ${fmt(TM[n])}`} onPress={()=>{haptic.tap();openGuide('salah',n)}} style={{flex:1,flexDirection:'row',alignItems:'center',gap:14}}>
+    <View style={{width:46,height:46,borderRadius:14,overflow:'hidden'}}><MistBg colors={mist} id={'pm'+n}/></View>
+    <View style={{flex:1}}>
+     <View style={{flexDirection:'row',alignItems:'center',gap:8}}><T serif style={{fontSize:19,lineHeight:24}}>{n}</T>{isNext&&<View style={{paddingHorizontal:8,height:20,borderRadius:10,backgroundColor:tint(P.clay,.1),justifyContent:'center'}}><T style={{fontSize:10,fontWeight:'700',letterSpacing:.8,color:P.clay}}>NEXT</T></View>}</View>
+     <M style={{fontSize:13,marginTop:1}}>{RK[n]} units</M>
+    </View>
+    <T style={{fontSize:16,fontWeight:isNext?'700':'500',fontVariant:['tabular-nums'],color:passed&&!isNext?P.mut:P.ink}}>{fmt(TM[n])}</T>
+   </Pressable>
+   <Pressable accessibilityRole="checkbox" accessibilityState={{checked:done,disabled:!passed}} accessibilityLabel={`Mark ${n} as prayed`} disabled={!passed} hitSlop={8} onPress={()=>{haptic.select();up(o=>({prayed:{...o.prayed,[dk+n]:!o.prayed[dk+n]}}))}} style={{width:30,height:30,borderRadius:15,borderWidth:done?0:1.5,borderColor:passed?P.edge:P.line,backgroundColor:done?P.clay:'transparent',alignItems:'center',justifyContent:'center',opacity:passed?1:.45}}>
+    {done&&<Ic n="checkmark" s={16} c="#fff"/>}
+   </Pressable>
+  </View>};
  return<View style={{marginHorizontal:2}}>
-  <PageHead kicker="Step by step" title="Worship" sub="Wudu and the five daily prayers, shown the way a friend would teach you."/>
-  <Photo2 src={IMG.worship} h={240} style={{marginTop:24}} label="A man raising his hands to begin the prayer"/>
-
-  <SectionHead title="Before you pray"/>
-  <Pressable accessibilityRole="button" accessibilityLabel="How to make wudu. 8 steps, about 3 minutes" onPress={()=>{haptic.tap();openGuide('wudhu')}} style={{flexDirection:'row',alignItems:'center',gap:16}}>
-   <Photo2 src={IMG.wudu} h={96} style={{width:96,borderRadius:18}}/>
-   <View style={{flex:1}}><Eyebrow2>WUDU</Eyebrow2><T serif style={{fontSize:21,lineHeight:26,marginTop:3}}>How to make wudu</T><M style={{fontSize:13,marginTop:2}}>8 steps · about 3 minutes</M></View>
-   <Ic n="arrow-forward" s={16} c={P.mut}/>
+  <T style={{fontSize:34,lineHeight:40,fontWeight:'600',letterSpacing:-.6,marginTop:6}}>Worship</T>
+  <Pressable accessibilityRole="button" onPress={()=>{haptic.tap();locate(true)}} style={{flexDirection:'row',alignItems:'center',gap:6,marginTop:6,alignSelf:'flex-start'}}>
+   <Ic n="location-outline" s={14} c={P.mut}/><M style={{fontSize:14}}>{s.loc.name} · {d.toLocaleDateString('en-GB',{weekday:'long',day:'numeric',month:'long'})}</M>
   </Pressable>
 
-  <SectionHead title="How to pray" sub="Choose a prayer and be walked through it, unit by unit."/>
-  <Rule/>
-  {ORDER.map((n,i)=><Row key={n} first serif lead={String(i+1).padStart(2,'0')} title={`How to pray ${n}`} sub={`${RK[n]} units · ${fmt(st.T[n])}${n===on?' · next up':''}`} onPress={()=>openGuide('salah',n)}/>).reduce((a,x,i)=>i?[...a,<Rule key={'r'+i}/>,x]:[x],[])}
-  <Rule/>
+  <View style={{flexDirection:'row',alignItems:'baseline',justifyContent:'space-between',marginTop:30,marginBottom:10}}>
+   <T style={{fontSize:21,fontWeight:'600',letterSpacing:-.3}}>Today’s prayers</T>
+   <M style={{fontSize:13,fontVariant:['tabular-nums']}}>{prayedN} of 5 prayed</M>
+  </View>
+  <HomeCard style={{paddingVertical:4}}>{ORDER.map((n,i)=><Row key={n} n={n} i={i}/>)}</HomeCard>
 
-  <Fold title="Prayer times & qibla" sub={`${s.loc.name} · reminders`}><Prayer compact/></Fold>
-  <View style={{height:24}}/>
+  <T style={{fontSize:21,fontWeight:'600',letterSpacing:-.3,marginTop:34,marginBottom:12}}>Before you pray</T>
+  <HomeCard style={{padding:0,overflow:'hidden'}} label="How to make wudu. 8 steps, about 3 minutes" onPress={()=>openGuide('wudhu')}>
+   <Image source={IMG.wudu} accessible={false} resizeMode="cover" style={{width:'100%',height:170}}/>
+   <View style={{flexDirection:'row',alignItems:'center',padding:18,gap:12}}>
+    <View style={{flex:1}}><T serif style={{fontSize:21,lineHeight:26}}>How to make wudu</T><M style={{fontSize:13,marginTop:2}}>8 steps · about 3 minutes</M></View>
+    <View style={{width:40,height:40,borderRadius:20,backgroundColor:P.clay,alignItems:'center',justifyContent:'center'}}><Ic n="play" s={16} c="#fff"/></View>
+   </View>
+  </HomeCard>
+
+  <T style={{fontSize:21,fontWeight:'600',letterSpacing:-.3,marginTop:34,marginBottom:12}}>Tools</T>
+  <HomeCard style={{paddingVertical:4}}>
+   <Pressable accessibilityRole="button" onPress={()=>{haptic.tap();setQiblaOpen(true)}} style={{flexDirection:'row',alignItems:'center',gap:14,paddingVertical:14}}>
+    <View style={{width:40,height:40,borderRadius:20,backgroundColor:P.soft,alignItems:'center',justifyContent:'center'}}><Ic n="compass-outline" s={19} c={P.clay}/></View>
+    <View style={{flex:1}}><T style={{fontSize:16,fontWeight:'600'}}>Qibla</T><M style={{fontSize:13}}>{q}° from north</M></View>
+    <Ic n="chevron-forward" s={17} c={P.mut}/>
+   </Pressable>
+   <View style={{flexDirection:'row',alignItems:'center',gap:14,paddingVertical:14,borderTopWidth:StyleSheet.hairlineWidth*2,borderColor:P.line}}>
+    <View style={{width:40,height:40,borderRadius:20,backgroundColor:P.soft,alignItems:'center',justifyContent:'center'}}><Ic n="notifications-outline" s={19} c={P.clay}/></View>
+    <View style={{flex:1}}><T style={{fontSize:16,fontWeight:'600'}}>Prayer reminders</T><M style={{fontSize:13}}>A gentle alert at each prayer time</M></View>
+    <Switch value={!!s.rem} onValueChange={v=>{haptic.select();up({rem:v})}} trackColor={{true:P.clay,false:P.line}}/>
+   </View>
+  </HomeCard>
+  <M style={{fontSize:12,lineHeight:18,textAlign:'center',marginTop:18,marginBottom:20,paddingHorizontal:20}}>Times are calculated for {s.loc.name}. Your local mosque’s timetable may differ by a few minutes.</M>
  </View>
 }
 
