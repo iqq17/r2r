@@ -19,6 +19,7 @@ import {STORIES,AYAHS,ayahOfDay} from './lib/content';
 import {FEELINGS,ROUTINES,duaById,routineForNow} from './lib/duas';
 import {SURAHS,STARTER_SURAHS,surahTextUrl,ayahAudio} from './lib/surahs';
 import {R2R_INFO,reflectionFor,DAILY_DUAS,ARTICLES,articleById,SHELVES,shelfArticles} from './lib/r2r';
+import {NMG,NMG_CHAPTERS,nmgPage} from './lib/newMuslimGuide';
 import {VIDEO_SHELVES,courseLessons,courseSections,ytThumb,ytWatch,ytEmbed,ytList} from './lib/videos';
 import {getCommunityQuestion,listCommunityQuestions,QUESTION_CATEGORIES,submitCommunityQuestion,supabaseConfigured} from './lib/communityQuestions';
 
@@ -758,9 +759,11 @@ function BookSpine({a,i,onPress}){
  </Pressable>
 }
 function Library(){
- const{P,openArticle,openLearn,openShelf}=useContext(Ctx);
+ const{P,openArticle,openLearn,openShelf}=useContext(Ctx),[nmg,setNmg]=useState(false);
  return<View style={{marginHorizontal:2}}>
   <PageHead kicker="Read & learn" title="Library" sub="Short reads on faith and life as a Muslim. Take a book from the shelf."/>
+  <GuideFeature onPress={()=>setNmg(true)}/>
+  <NewMuslimGuide open={nmg} close={()=>setNmg(false)}/>
   <Rail title="Read & reflect">
    {ARTICLES.filter(x=>x.shelf!=='dua').slice(0,10).map((x,i)=><RailCard key={x.id} img={ARTICLE_IMG[x.id]} title={x.title} meta={`${x.mins} min read`} onPress={()=>openArticle(x.id)}
     art={<ArtGrad id={'ag'+x.id} a={mixHex(x.color||PASTEL[i%PASTEL.length],'#7A5A50',.18)} b={x.color||PASTEL[i%PASTEL.length]}><Star8 size={40} color="#FFFFFF" opacity={.9}/></ArtGrad>}/>)}
@@ -826,6 +829,82 @@ function ArticleView({id,close}){
     <Pressable accessibilityRole="button" accessibilityLabel="Close article" onPress={shut} hitSlop={8} style={[btn,{width:40}]}><Ic n="chevron-down" s={22} c={P.ink}/></Pressable>
     <Pressable accessibilityRole="button" accessibilityLabel={talk?'Stop reading aloud':'Listen to this article'} onPress={listen} style={[btn,{flexDirection:'row',gap:7,paddingHorizontal:14}]}><Ic n={talk?'stop':'headset-outline'} s={17} c={P.clay}/><T style={{fontSize:14,fontWeight:'600'}}>{talk?'Stop':'Listen'}</T></Pressable>
    </View>
+  </View>
+ </Modal>
+}
+/* The New Muslim Guide: a tap-a-chapter index. Titles only; the book itself opens at the right page. */
+function GuideMark({w=64,h=86}){
+ const cs=NMG_CHAPTERS.slice(1);
+ return<View style={{width:w,height:h,borderRadius:8,overflow:'hidden',backgroundColor:'#8E2B2F',flexDirection:'row',...SOFT_SHADOW}}>
+  <View style={{flex:1,padding:w*.08,justifyContent:'flex-end'}}><T keep style={{fontSize:Math.round(w*.105),lineHeight:Math.round(w*.12),fontWeight:'700',color:'#F3C24A'}}>NEW{'\n'}MUSLIM{'\n'}GUIDE</T></View>
+  <View style={{width:w*.3}}>{cs.map(c=><View key={c.id} style={{flex:1,backgroundColor:c.color,borderBottomWidth:.5,borderColor:'rgba(255,255,255,.35)'}}/>)}</View>
+ </View>
+}
+function GuideFeature({onPress}){
+ const{P}=useContext(Ctx);
+ return<HomeCard onPress={onPress} label="Open The New Muslim Guide" style={{marginTop:28,padding:18,flexDirection:'row',alignItems:'center',gap:16}}>
+  <GuideMark/>
+  <View style={{flex:1}}>
+   <T style={{fontSize:11,fontWeight:'600',letterSpacing:1.2,color:P.clay}}>ILLUSTRATED GUIDE</T>
+   <T serif style={{fontSize:20,lineHeight:25,marginTop:4}}>{NMG.title}</T>
+   <M style={{fontSize:13,marginTop:3}}>12 chapters, from faith to your new life</M>
+  </View>
+  <Ic n="chevron-forward" s={18} c={P.mut}/>
+ </HomeCard>
+}
+function NewMuslimGuide({open,close}){
+ const{P,s,up}=useContext(Ctx),ins=useSafeAreaInsets(),[ch,setCh]=useState(null);
+ const seen=s.nmg||[],go=(p,id)=>{haptic.tap();if(id&&!seen.includes(id))up({nmg:[...seen,id]});Linking.openURL(nmgPage(p)).catch(()=>{})};
+ const c=ch&&NMG_CHAPTERS.find(x=>x.id===ch);
+ const shut=()=>{setCh(null);close()};
+ if(!open)return null;
+ const back=<Pressable accessibilityRole="button" accessibilityLabel={c?'Back to chapters':'Close'} onPress={()=>c?setCh(null):shut()} hitSlop={8} style={{width:40,height:40,borderRadius:20,backgroundColor:c?'rgba(255,255,255,.9)':'#FFFFFF',alignItems:'center',justifyContent:'center',...SOFT_SHADOW}}><Ic n={c?'chevron-back':'chevron-down'} s={22} c={P.ink}/></Pressable>;
+ return<Modal visible animationType="slide" onRequestClose={()=>c?setCh(null):shut()}>
+  <View style={{flex:1,backgroundColor:P.bg}}>
+   {c?<ScrollView key={c.id} contentContainerStyle={{paddingBottom:48+ins.bottom}} showsVerticalScrollIndicator={false}>
+    <View style={{backgroundColor:c.color,paddingTop:ins.top+64,paddingHorizontal:22,paddingBottom:26,borderBottomLeftRadius:30,borderBottomRightRadius:30}}>
+     {c.n?<T style={{...THIN,fontSize:96,lineHeight:100,color:'#FFFFFF'}}>{c.n}</T>:<View style={{height:100,justifyContent:'center'}}><Star8 size={56} color="#FFFFFF" opacity={.95}/></View>}
+     <T serif style={{fontSize:32,lineHeight:38,color:'#FFFFFF',marginTop:4}}>{c.title}</T>
+     <T style={{fontSize:14,color:'rgba(255,255,255,.85)',marginTop:6}}>{c.sections.length} topics · pages {c.page}–{(NMG_CHAPTERS[NMG_CHAPTERS.indexOf(c)+1]||{page:256}).page-1}</T>
+    </View>
+    <View style={{paddingHorizontal:20,maxWidth:640,width:'100%',alignSelf:'center'}}>
+     <Pressable accessibilityRole="link" onPress={()=>go(c.page,c.id)} style={{marginTop:22,height:52,borderRadius:26,backgroundColor:'#2E2A2A',flexDirection:'row',alignItems:'center',justifyContent:'center',gap:10}}><Ic n="book-outline" s={18} c="#fff"/><T style={{fontSize:15,fontWeight:'600',color:'#fff'}}>Read this chapter</T></Pressable>
+     <T style={{fontSize:21,fontWeight:'600',marginTop:32,marginBottom:6}}>In this chapter</T>
+     <HomeCard style={{paddingHorizontal:18}}>
+      {c.sections.map(([t,p],i)=><Pressable key={t} noScale accessibilityRole="link" accessibilityLabel={`${t}, page ${p}`} onPress={()=>go(p,c.id)} style={({pressed})=>({flexDirection:'row',alignItems:'center',gap:14,paddingVertical:15,borderTopWidth:i?StyleSheet.hairlineWidth*2:0,borderColor:P.line,opacity:pressed?.6:1})}>
+       <View style={{width:8,height:8,borderRadius:4,backgroundColor:c.color}}/>
+       <T style={{flex:1,fontSize:16,lineHeight:22}}>{t}</T>
+       <M style={{fontSize:13,fontVariant:['tabular-nums']}}>p. {p}</M>
+      </Pressable>)}
+     </HomeCard>
+     <M style={{fontSize:12,lineHeight:18,marginTop:18,textAlign:'center'}}>Each topic opens the book at its page.</M>
+    </View>
+   </ScrollView>
+   :<ScrollView contentContainerStyle={{paddingTop:ins.top+64,paddingHorizontal:20,paddingBottom:48+ins.bottom}} showsVerticalScrollIndicator={false}>
+    <View style={{maxWidth:640,width:'100%',alignSelf:'center'}}>
+     <View style={{flexDirection:'row',gap:18,alignItems:'flex-end'}}>
+      <GuideMark w={92} h={124}/>
+      <View style={{flex:1}}>
+       <T style={{fontSize:11,fontWeight:'600',letterSpacing:1.2,color:P.clay}}>ILLUSTRATED GUIDE</T>
+       <T style={{fontSize:30,lineHeight:34,fontWeight:'600',marginTop:6}}>{NMG.title}</T>
+       <M style={{fontSize:13,marginTop:6}}>{NMG.author}</M>
+      </View>
+     </View>
+     <T style={{fontSize:16,lineHeight:24,color:P.mut,marginTop:20}}>Simple rules and guidance for every part of life as a new Muslim. Tap a chapter to see what's inside.</T>
+     <View style={{flexDirection:'row',flexWrap:'wrap',justifyContent:'space-between',rowGap:14,marginTop:26}}>
+      {NMG_CHAPTERS.map(x=><Pressable key={x.id} accessibilityRole="button" accessibilityLabel={`${x.n?`Chapter ${x.n}, `:''}${x.title}`} onPress={()=>{haptic.tap();setCh(x.id)}} style={{width:'48%',borderRadius:22,backgroundColor:'#FFFFFF',overflow:'hidden',...SOFT_SHADOW}}>
+       <View style={{height:92,backgroundColor:x.color,paddingHorizontal:14,paddingTop:6,justifyContent:'space-between',flexDirection:'row'}}>
+        {x.n?<T style={{...THIN,fontSize:60,lineHeight:76,color:'#FFFFFF'}}>{x.n}</T>:<View style={{height:76,justifyContent:'center'}}><Star8 size={34} color="#FFFFFF" opacity={.95}/></View>}
+        {seen.includes(x.id)?<View style={{marginTop:12,width:22,height:22,borderRadius:11,backgroundColor:'rgba(255,255,255,.9)',alignItems:'center',justifyContent:'center'}}><Ic n="checkmark" s={14} c={x.color}/></View>:null}
+       </View>
+       <View style={{padding:14,minHeight:76}}><T style={{fontSize:15,lineHeight:20,fontWeight:'600'}}>{x.title.replace(/^Your /,'')}</T><M style={{fontSize:12,marginTop:3}}>{x.sections.length} topics</M></View>
+      </Pressable>)}
+     </View>
+     <Pressable accessibilityRole="link" onPress={()=>go(1)} style={{marginTop:26,height:50,borderRadius:25,borderWidth:1,borderColor:P.edge,backgroundColor:'#FFFFFF',flexDirection:'row',alignItems:'center',justifyContent:'center',gap:8}}><Ic n="download-outline" s={17} c={P.ink}/><T style={{fontSize:15,fontWeight:'600'}}>Open the whole book (PDF)</T></Pressable>
+     <M style={{fontSize:12,lineHeight:18,marginTop:16,textAlign:'center'}}>© {NMG.author}, published by {NMG.publisher}. Shared with thanks.</M>
+    </View>
+   </ScrollView>}
+   <View style={{position:'absolute',top:ins.top+12,left:16}}>{back}</View>
   </View>
  </Modal>
 }
