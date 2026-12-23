@@ -69,7 +69,7 @@ function Glow(){
   </Svg>
  </View>
 }
-const makeP=(tab,mode)=>{if(FLAT_TABS.includes(tab))return FLATP[mode];const t=(THEMES[tab]||THEMES.home)[mode];
+const makeP=(tab,mode)=>{if(tab==='home'&&mode==='light')return{...FLATP.light,bg:'#F7F3F0',tab:'rgba(247,243,240,.94)'};if(FLAT_TABS.includes(tab))return FLATP[mode];const t=(THEMES[tab]||THEMES.home)[mode];
  if(mode==='dark')return{isDark:true,glass:true,bg:t.shade,shade:t.shade,card:'rgba(255,255,255,.10)',line:'rgba(255,255,255,.15)',soft:'rgba(255,255,255,.11)',ink:'#FBF7F2',mut:'rgba(251,247,242,.8)',clay:t.accent,dk:'#FBF7F2',dkt:t.shade,tab:'rgba(10,8,7,.62)',seg:'rgba(10,8,7,.38)'};
  return{isDark:false,glass:true,bg:t.shade,shade:t.shade,card:'rgba(255,255,255,.66)',line:rgba(t.ink,.10),soft:rgba(t.ink,.06),ink:t.ink,mut:rgba(t.ink,.78),clay:t.accent,dk:t.ink,dkt:'#fff',tab:'rgba(255,255,255,.72)',seg:'rgba(255,255,255,.55)'}};
 const SERIF=Platform.select({ios:'Georgia',android:'serif',web:'Georgia',default:'serif'});
@@ -330,32 +330,14 @@ function Fold({title,count,children,open:start=false,sub}){
 function R2RLogo({h=34}){return<Image source={require('./assets/r2r-logo.jpg')} accessibilityLabel="Revert 2 Reality" resizeMode="contain" style={{height:h,width:Math.round(h*222/99),borderRadius:6}}/>}
 /* ---------- Noor: the app's companion, a little lantern (original R2R character) ---------- */
 const NOOR={red:'#D2141A',deep:'#A90F14',gold:'#C9A25A',goldDk:'#9C7A3A',glass:'#FFF3DA',ink:'#342C27',cheek:'#F3A19C'};
-function Noor({size=64,mood='idle',still}){
- const reduced=useReducedMotion(),[blink,setBlink]=useState(false),calm=reduced||still;
- useEffect(()=>{if(calm||mood!=='idle')return;let t2;const t=setInterval(()=>{setBlink(true);t2=setTimeout(()=>setBlink(false),150)},4200);return()=>{clearInterval(t);clearTimeout(t2)}},[calm,mood]);
- const happy=mood==='cheer',w=size,h=Math.round(size*1.25);
- return<View accessible={false} style={{width:w,height:h,alignItems:'center',justifyContent:'center'}}>
-  <A.View pointerEvents="none" style={{position:'absolute',width:w*1.25,height:w*1.25,top:h*.36-w*.4,...(calm?null:{animationName:{from:{opacity:.55,transform:[{scale:.94}]},to:{opacity:1,transform:[{scale:1.04}]}},animationDuration:'2600ms',animationIterationCount:'infinite',animationDirection:'alternate',animationTimingFunction:EASE_IN_OUT})}}>
-   <Svg width="100%" height="100%" viewBox="0 0 100 100"><Defs><SRadial id="noorglow" cx="50%" cy="50%" r="50%"><Stop offset="0" stopColor="#FFC870" stopOpacity=".55"/><Stop offset="1" stopColor="#FFC870" stopOpacity="0"/></SRadial></Defs><Circle cx="50" cy="50" r="50" fill="url(#noorglow)"/></Svg>
-  </A.View>
-  <A.View style={calm?null:{transformOrigin:'50% 4%',animationName:{from:{transform:[{rotate:'-3deg'},{translateY:0}]},to:{transform:[{rotate:'3deg'},{translateY:-2}]}},animationDuration:happy?'700ms':'3200ms',animationIterationCount:'infinite',animationDirection:'alternate',animationTimingFunction:EASE_IN_OUT}}>
-   <Svg width={w} height={h} viewBox="0 0 80 100">
-    <Defs><SRadial id="noorwin" cx="50%" cy="45%" r="60%"><Stop offset="0" stopColor="#FFFBF2"/><Stop offset="1" stopColor="#FFE3A8"/></SRadial></Defs>
-    <Circle cx="40" cy="7" r="4.2" fill="none" stroke={NOOR.goldDk} strokeWidth="2.4"/>
-    <Rect x="37.5" y="10.5" width="5" height="6" rx="1.5" fill={NOOR.goldDk}/>
-    <Path d="M21 31 Q23 16 40 15 Q57 16 59 31 Z" fill={NOOR.red}/>
-    <Rect x="18" y="29" width="44" height="6" rx="3" fill={NOOR.gold}/>
-    <Path d="M20 35 H60 Q65 35 65 42 V70 Q65 81 54 83 H26 Q15 81 15 70 V42 Q15 35 20 35 Z" fill={NOOR.red}/>
-    <Path d="M20 37 Q17 38 17 43 V69 Q17 78 24 80" fill="none" stroke={NOOR.deep} strokeWidth="1.4" opacity=".55"/>
-    <Rect x="23" y="40" width="34" height="37" rx="14" fill="url(#noorwin)"/>
-    {happy?<><Path d="M29.5 56 Q33 51.5 36.5 56" fill="none" stroke={NOOR.ink} strokeWidth="2.2" strokeLinecap="round"/><Path d="M43.5 56 Q47 51.5 50.5 56" fill="none" stroke={NOOR.ink} strokeWidth="2.2" strokeLinecap="round"/></>
-     :blink?<><Rect x="30" y="54.2" width="6" height="1.8" rx=".9" fill={NOOR.ink}/><Rect x="44" y="54.2" width="6" height="1.8" rx=".9" fill={NOOR.ink}/></>
-     :<><Circle cx="33" cy="55" r="3" fill={NOOR.ink}/><Circle cx="47" cy="55" r="3" fill={NOOR.ink}/><Circle cx="34" cy="53.9" r=".9" fill="#fff"/><Circle cx="48" cy="53.9" r=".9" fill="#fff"/></>}
-    <Circle cx="28.5" cy="62" r="3.2" fill={NOOR.cheek} opacity=".75"/><Circle cx="51.5" cy="62" r="3.2" fill={NOOR.cheek} opacity=".75"/>
-    {happy?<Path d="M35.5 61 Q40 67.5 44.5 61 Z" fill={NOOR.ink}/>:<Path d="M37 61.5 Q40 64.5 43 61.5" fill="none" stroke={NOOR.ink} strokeWidth="1.9" strokeLinecap="round"/>}
-    <Path d="M26 83 H54 L50 91 H30 Z" fill={NOOR.gold}/>
-    <Rect x="33" y="91" width="14" height="4.5" rx="2.2" fill={NOOR.goldDk}/>
-   </Svg>
+function Noor({size=64,mood='idle',still,wave=0}){
+ const reduced=useReducedMotion(),calm=reduced||still,happy=mood==='cheer';
+ const anim=calm?null:happy?{animationName:{'0%':{transform:[{translateY:0},{rotate:'0deg'}]},'30%':{transform:[{translateY:-8},{rotate:'-4deg'}]},'60%':{transform:[{translateY:0},{rotate:'3deg'}]},'100%':{transform:[{translateY:0},{rotate:'0deg'}]}},animationDuration:'900ms',animationIterationCount:3,animationTimingFunction:EASE_IN_OUT}
+  :wave?{animationName:{'0%':{transform:[{rotate:'0deg'},{translateY:0}]},'15%':{transform:[{rotate:'-7deg'},{translateY:-3}]},'35%':{transform:[{rotate:'6deg'},{translateY:0}]},'55%':{transform:[{rotate:'-5deg'},{translateY:-2}]},'75%':{transform:[{rotate:'4deg'},{translateY:0}]},'100%':{transform:[{rotate:'0deg'},{translateY:0}]}},animationDuration:'1500ms',animationIterationCount:1,animationTimingFunction:EASE_IN_OUT}
+  :{animationName:{from:{transform:[{translateY:0}]},to:{transform:[{translateY:-2.5}]}},animationDuration:'2400ms',animationIterationCount:'infinite',animationDirection:'alternate',animationTimingFunction:EASE_IN_OUT};
+ return<View accessible={false} style={{width:size,height:size}}>
+  <A.View key={wave} style={{width:size,height:size,transformOrigin:'50% 92%',...anim}}>
+   <Image source={require('./assets/noor.png')} resizeMode="contain" style={{width:'100%',height:'100%'}}/>
   </A.View>
  </View>
 }
@@ -405,86 +387,174 @@ function NoorFab({bottom}){
  const[open,setOpen]=useState(false),[feel,setFeel]=useState(null),[wave,setWave]=useState(0),[bubble,setBubble]=useState(true);
  useEffect(()=>{const b=setTimeout(()=>setBubble(false),5200);if(reduced)return()=>clearTimeout(b);const first=setTimeout(()=>setWave(1),900);const t=setInterval(()=>setWave(w=>w+1),11000);return()=>{clearTimeout(b);clearTimeout(first);clearInterval(t)}},[reduced]);
  const say=noorSays({s,now,next,openLesson,openGuide,setTab}),hi=s.name?`Salām, ${s.name}!`:'Salām!';
- const arm={position:'absolute',width:8,height:18,borderRadius:4,backgroundColor:NOOR.red};
  return<>
   <View pointerEvents="box-none" style={{position:'absolute',right:10,bottom,flexDirection:'row',alignItems:'center'}}>
    {bubble&&<A.View pointerEvents="none" style={[{marginRight:2,backgroundColor:P.card,borderRadius:16,borderBottomRightRadius:5,paddingHorizontal:12,paddingVertical:8,borderWidth:1,borderColor:P.edge,shadowColor:'#2A2018',shadowOpacity:.08,shadowRadius:12,shadowOffset:{width:0,height:4}},enter(reduced,300,6,1100)]}><T style={{fontSize:13,fontWeight:'600'}}>{hi}</T></A.View>}
-   <Pressable accessibilityRole="button" accessibilityLabel="Noor, your companion" onPress={()=>{haptic.tap();setBubble(false);setOpen(true)}} hitSlop={8} style={{width:64,height:76,alignItems:'center',justifyContent:'center'}}>
-    <View pointerEvents="none" style={{position:'absolute',bottom:2,width:30,height:6,borderRadius:3,backgroundColor:'rgba(42,32,24,.12)'}}/>
-    <View style={{...arm,left:11,top:21,transformOrigin:'50% 100%',transform:[{rotate:'-170deg'}]}}><View style={{position:'absolute',top:-3,left:0,width:9,height:9,borderRadius:5,backgroundColor:NOOR.glass,borderWidth:1.5,borderColor:NOOR.gold}}/></View>
-    <A.View key={wave} style={{...arm,left:44,top:21,transformOrigin:'50% 100%',transform:[{rotate:'170deg'}],...(wave&&!reduced?{animationName:{'0%':{transform:[{rotate:'170deg'}]},'18%':{transform:[{rotate:'30deg'}]},'36%':{transform:[{rotate:'58deg'}]},'54%':{transform:[{rotate:'26deg'}]},'72%':{transform:[{rotate:'58deg'}]},'84%':{transform:[{rotate:'30deg'}]},'100%':{transform:[{rotate:'170deg'}]}},animationDuration:'1900ms',animationIterationCount:1,animationTimingFunction:EASE_IN_OUT}:null)}}>
-     <View style={{position:'absolute',top:-3,left:0,width:9,height:9,borderRadius:5,backgroundColor:NOOR.glass,borderWidth:1.5,borderColor:NOOR.gold}}/>
-    </A.View>
-    <Noor size={52}/>
+   <Pressable accessibilityRole="button" accessibilityLabel="Noor, your companion" onPress={()=>{haptic.tap();setBubble(false);setOpen(true)}} hitSlop={8} style={{width:72,height:76,alignItems:'center',justifyContent:'flex-end'}}>
+    <View pointerEvents="none" style={{position:'absolute',bottom:3,width:34,height:6,borderRadius:3,backgroundColor:'rgba(42,32,24,.10)'}}/>
+    <Noor size={68} wave={wave}/>
    </Pressable>
   </View>
   <NoorSheet open={open} close={()=>setOpen(false)} say={say} go={()=>{setOpen(false);setTimeout(say.go,250)}} pick={f=>{setOpen(false);setTimeout(()=>setFeel({kind:'feeling',item:f}),280)}}/>
   <DuaSheet open={feel} close={()=>setFeel(null)}/>
  </>
 }
-function HomeR2R(){
- const{P,s,now,setSheet,openLearn,openShelf,setTab,setQiblaOpen}=useContext(Ctx),d=new Date(now),st=pst(s.loc,d),{next,cur,T:TM}=st,on=(cur||next).n;
- const ref=reflectionFor(d),url=SRC_URL(ref.src),q=Math.round(qibla(s.loc)),hj=hijri(d);
- const Box=({bg,icon,t,line,go})=><Pressable accessibilityRole="button" accessibilityLabel={`${t}. ${line}`} onPress={()=>{haptic.tap();go()}} style={{flex:1,minHeight:150,borderRadius:22,padding:16,backgroundColor:P.isDark?mixHex(bg,'#1D1816',.66):bg,justifyContent:'space-between'}}>
-  <View style={{width:40,height:40,borderRadius:20,backgroundColor:P.isDark?'rgba(255,255,255,.12)':'rgba(255,255,255,.7)',alignItems:'center',justifyContent:'center'}}><Ic n={icon} s={19} c={P.clay}/></View>
-  <View style={{marginTop:28}}><T serif style={{fontSize:20,lineHeight:25}}>{t}</T><M style={{fontSize:13,lineHeight:18,marginTop:3}}>{line}</M></View>
- </Pressable>;
- return<View style={{marginHorizontal:2}}>
-  <View style={{flexDirection:'row',justifyContent:'space-between',alignItems:'center'}}><R2RLogo/></View>
-
-  <View style={{marginTop:34}}>
-   <Pressable accessibilityRole="button" accessibilityLabel="Change your name" onPress={()=>setSheet('name')} style={{alignSelf:'flex-start'}}>
-    <T style={{fontSize:16,fontWeight:'600',color:P.clay}}>Assalāmu ʿalaykum{s.name?`, ${s.name}`:''}</T>
-   </Pressable>
-   <T serif style={{fontSize:40,lineHeight:46,marginTop:4,letterSpacing:-1}}>Welcome home.</T>
-   <M style={{fontSize:16,lineHeight:23,marginTop:6}}>Wherever you are on your journey, you’re in the right place.</M>
-  </View>
-
-  <View style={{flexDirection:'row',gap:12,marginTop:22}}>
-   <Box bg="#F2DEE0" icon="leaf-outline" t="New to Islam" line="Start your step-by-step path" go={()=>openLearn('path')}/>
-   <Box bg="#E8E1F3" icon="compass-outline" t="Soul searching" line="Big questions, honest answers" go={()=>openShelf('soul')}/>
-  </View>
-
-  <T style={{fontSize:20,fontWeight:'700',marginTop:38}}>Prayer times</T>
-  <M style={{fontSize:14,marginTop:4}}>{s.loc.name} · {d.toLocaleDateString('en-GB',{weekday:'long',day:'numeric',month:'long'})}</M>
-  <View style={{marginTop:16,borderRadius:22,borderWidth:1,borderColor:P.edge,overflow:'hidden',backgroundColor:P.card}}>
-   <View style={{flexDirection:'row',alignItems:'center',padding:18,paddingRight:14,backgroundColor:P.isDark?'rgba(255,255,255,.05)':tint(P.clay,.06)}}>
-    <Pressable accessibilityRole="button" accessibilityLabel={`Next prayer: ${next.n} at ${fmt(next.t)}, in ${dur(next.t-now)}. Open Worship`} onPress={()=>setTab('worship')} style={{flex:1}}>
-     <T style={{fontSize:11,fontWeight:'700',letterSpacing:1.6,color:P.clay}}>NEXT PRAYER</T>
-     <T serif style={{fontSize:28,lineHeight:34,marginTop:4,fontVariant:['tabular-nums']}}>{next.n} · {fmt(next.t)}</T>
-     <M style={{fontSize:14,marginTop:2}}>in {dur(next.t-now)}</M>
+/* Home v4 (Dec 23): warm off-white page, time-of-day prayer hero with the sun's path,
+   one action per section, soft white cards with warm shadows. */
+const HSKY={
+ night:{g:['#232B45','#3E3756'],ink:'#FFFFFF',mut:'rgba(255,255,255,.72)',sun:'#F4E3B5',line:'rgba(255,255,255,.28)'},
+ dawn:{g:['#F7CDB9','#F4E4DA'],ink:'#3A2A26',mut:'rgba(58,42,38,.7)',sun:'#FFF6E8',line:'rgba(58,42,38,.22)'},
+ morning:{g:['#F9DCC8','#F5EBE2'],ink:'#3A2A26',mut:'rgba(58,42,38,.7)',sun:'#FFF6E8',line:'rgba(58,42,38,.22)'},
+ day:{g:['#CFE2EE','#F2ECE4'],ink:'#26323A',mut:'rgba(38,50,58,.68)',sun:'#FFFFFF',line:'rgba(38,50,58,.2)'},
+ afternoon:{g:['#D8E3EA','#F4E8DC'],ink:'#2E3236',mut:'rgba(46,50,54,.68)',sun:'#FFFFFF',line:'rgba(46,50,54,.2)'},
+ golden:{g:['#F6CFA6','#F3E2D2'],ink:'#3A2A22',mut:'rgba(58,42,34,.7)',sun:'#FFF3DC',line:'rgba(58,42,34,.22)'},
+ dusk:{g:['#E9B9B4','#DCCBE0'],ink:'#35262E',mut:'rgba(53,38,46,.7)',sun:'#FFF1EA',line:'rgba(53,38,46,.22)'},
+};
+const HOME_BG='#F7F3F0';
+const SOFT_SHADOW={shadowColor:'#5A3426',shadowOpacity:.07,shadowRadius:18,shadowOffset:{width:0,height:6},elevation:2};
+function PrayerHero(){
+ const{s,now,setTab,setQiblaOpen}=useContext(Ctx),d=new Date(now),st=pst(s.loc,d),{next,cur,T:TM}=st,on=(cur||next).n;
+ const sky=HSKY[skyPhase(s.loc,d)]||HSKY.day,q=Math.round(qibla(s.loc)),{width}=useWindowDimensions();
+ const W=300,H=60,P0=[14,66],P1=[150,-14],P2=[286,66];
+ const at=t=>{const u=1-t;return[u*u*P0[0]+2*u*t*P1[0]+t*t*P2[0],u*u*P0[1]+2*u*t*P1[1]+t*t*P2[1]]};
+ const span=TM.Isha-TM.Fajr,tOf=x=>Math.max(0,Math.min(1,(x-TM.Fajr)/span)),tn=tOf(d),day=d>=TM.Fajr&&d<=TM.Isha;
+ const [sx,sy]=at(tn),seg=n=>{const pts=[];for(let i=0;i<=n;i++)pts.push(at(tn*i/n));return'M'+pts.map(p=>p.map(v=>v.toFixed(1)).join(' ')).join(' L')};
+ return<View style={[{borderRadius:28,overflow:'hidden',marginTop:20},SOFT_SHADOW]}>
+  <Svg style={StyleSheet.absoluteFill} width="100%" height="100%" preserveAspectRatio="none" viewBox="0 0 10 10"><Defs><SLinear id="homesky" x1="0" y1="0" x2="0" y2="1"><Stop offset="0" stopColor={sky.g[0]}/><Stop offset="1" stopColor={sky.g[1]}/></SLinear></Defs><Rect x="0" y="0" width="10" height="10" fill="url(#homesky)"/></Svg>
+  <View style={{padding:20,paddingBottom:16}}>
+   <View style={{flexDirection:'row',alignItems:'flex-start'}}>
+    <Pressable accessibilityRole="button" accessibilityLabel={`Next prayer ${next.n} at ${fmt(next.t)}, in ${dur(next.t-now)}. Open Worship`} onPress={()=>setTab('worship')} style={{flex:1}}>
+     <T style={{fontSize:12,fontWeight:'700',letterSpacing:1.4,color:sky.mut}}>NEXT PRAYER · {s.loc.name.toUpperCase()}</T>
+     <View style={{flexDirection:'row',alignItems:'baseline',gap:10,marginTop:6}}>
+      <T serif style={{fontSize:38,lineHeight:44,color:sky.ink,letterSpacing:-.6}}>{next.n}</T>
+      <T style={{fontSize:20,fontWeight:'600',color:sky.ink,fontVariant:['tabular-nums']}}>{fmt(next.t)}</T>
+     </View>
+     <T style={{fontSize:14,marginTop:2,color:sky.mut}}>in {dur(next.t-now)}</T>
     </Pressable>
-    <Pressable accessibilityRole="button" accessibilityLabel={`Qibla, ${q} degrees from north`} onPress={()=>{haptic.tap();setQiblaOpen(true)}} style={{width:76,height:76,borderRadius:38,backgroundColor:P.isDark?'rgba(255,255,255,.08)':'#FFFFFF',borderWidth:1,borderColor:P.edge,alignItems:'center',justifyContent:'center'}}>
-     <Ic n="compass-outline" s={18} c={P.clay}/><T style={{fontSize:12,fontWeight:'700',marginTop:2}}>Qibla</T><M style={{fontSize:11}}>{q}°</M>
+    <Pressable accessibilityRole="button" accessibilityLabel={`Qibla, ${q} degrees from north`} onPress={()=>{haptic.tap();setQiblaOpen(true)}} style={{flexDirection:'row',alignItems:'center',gap:6,height:34,paddingHorizontal:12,borderRadius:17,backgroundColor:'rgba(255,255,255,.38)'}}>
+     <Ic n="compass-outline" s={15} c={sky.ink}/><T style={{fontSize:13,fontWeight:'700',color:sky.ink}}>Qibla {q}°</T>
     </Pressable>
    </View>
-   <View style={{flexDirection:'row',padding:8,gap:4}}>
-    {ORDER.map(n=>{const hi=n===on;return<View key={n} style={{flex:1,alignItems:'center',paddingVertical:10,borderRadius:12,backgroundColor:hi?(P.isDark?'rgba(255,255,255,.08)':tint(P.clay,.08)):'transparent'}}>
-     <T style={{fontSize:12,color:hi?P.clay:P.mut,fontWeight:hi?'700':'500'}}>{n}</T>
-     <T style={{fontSize:15,marginTop:3,fontWeight:hi?'700':'500',fontVariant:['tabular-nums']}}>{fmt(TM[n])}</T>
+   <View style={{marginTop:4,marginHorizontal:-6}}>
+    <Svg width="100%" height={H+8} viewBox={`0 10 ${W} ${H+8}`}>
+     <Path d={`M${P0.join(' ')} Q${P1.join(' ')} ${P2.join(' ')}`} fill="none" stroke={sky.line} strokeWidth="1.5" strokeDasharray="3 5" strokeLinecap="round"/>
+     {day&&tn>0&&<Path d={seg(24)} fill="none" stroke={sky.ink} strokeOpacity=".55" strokeWidth="1.8" strokeLinecap="round"/>}
+     {ORDER.map(n=>{const[x,y]=at(tOf(TM[n])),hi=n===on;return<Circle key={n} cx={x} cy={y} r={hi?4.2:3} fill={hi?sky.ink:sky.g[1]} stroke={sky.ink} strokeOpacity={hi?1:.5} strokeWidth="1.4"/>})}
+     {day&&<><Circle cx={sx} cy={sy} r="13" fill={sky.sun} opacity=".35"/><Circle cx={sx} cy={sy} r="7.5" fill={sky.sun} stroke={sky.ink} strokeOpacity=".15" strokeWidth="1"/></>}
+    </Svg>
+   </View>
+   <View style={{flexDirection:'row',marginTop:6}}>
+    {ORDER.map(n=>{const hi=n===on;return<View key={n} style={{flex:1,alignItems:'center',paddingVertical:7,borderRadius:12,backgroundColor:hi?'rgba(255,255,255,.42)':'transparent'}}>
+     <T style={{fontSize:12,fontWeight:hi?'700':'500',color:hi?sky.ink:sky.mut}}>{n}</T>
+     <T style={{fontSize:14,marginTop:2,fontWeight:hi?'700':'500',color:sky.ink,fontVariant:['tabular-nums']}}>{fmt(TM[n])}</T>
     </View>})}
    </View>
   </View>
-
-  <View style={{marginTop:52,alignItems:'center',paddingHorizontal:8}}>
-   <Star8 size={18} color={P.clay}/>
-   <Eyebrow2 style={{marginTop:12}}>REFLECTION FOR TODAY</Eyebrow2>
-   <T serif style={{fontSize:25,lineHeight:36,marginTop:14,textAlign:'center',letterSpacing:-.3}}>“{rich(ref.q)}”</T>
-   <Pressable disabled={!url} accessibilityRole="link" onPress={()=>url&&Linking.openURL(url).catch(()=>{})} hitSlop={8} style={{marginTop:14}}><M style={{fontSize:13,fontWeight:'600'}}>{ref.src}</M></Pressable>
+ </View>
+}
+function HomeCard({children,style,onPress,label}){
+ const inner=<View style={[{backgroundColor:'#FFFFFF',borderRadius:22,padding:18},SOFT_SHADOW,style]}>{children}</View>;
+ return onPress?<Pressable accessibilityRole="button" accessibilityLabel={label} onPress={()=>{haptic.tap();onPress()}}>{inner}</Pressable>:inner;
+}
+function HomeSection({title,action,onAction}){
+ const{P}=useContext(Ctx);
+ return<View style={{flexDirection:'row',alignItems:'baseline',justifyContent:'space-between',marginTop:34,marginBottom:12}}>
+  <T serif style={{fontSize:22,lineHeight:28,letterSpacing:-.2}}>{title}</T>
+  {action&&<Pressable accessibilityRole="button" onPress={onAction} hitSlop={8}><T style={{fontSize:14,fontWeight:'600',color:P.clay}}>{action}</T></Pressable>}
+ </View>
+}
+function HomeR2R(){
+ const{P,s,now,setSheet,openLearn,openShelf,openLesson,setTab}=useContext(Ctx),d=new Date(now);
+ const ref=reflectionFor(d),url=SRC_URL(ref.src),hj=hijri(d),routine=routineForNow(d),[sheet,setLocalSheet]=useState(null);
+ const doneN=FLAT.filter(l=>lessonDone(l,s)).length,nextL=FLAT.find(l=>!lessonDone(l,s)),pct=FLAT.length?doneN/FLAT.length:0;
+ const h=d.getHours(),part=h<5?'night':h<12?'morning':h<17?'afternoon':'evening';
+ const Tile=({bg,icon,t,line,go})=><Pressable accessibilityRole="button" accessibilityLabel={`${t}. ${line}`} onPress={()=>{haptic.tap();go()}} style={{flex:1}}>
+  <View style={[{minHeight:156,borderRadius:22,padding:16,backgroundColor:bg,justifyContent:'space-between'}]}>
+   <View style={{flexDirection:'row',justifyContent:'space-between',alignItems:'flex-start'}}>
+    <View style={{width:40,height:40,borderRadius:20,backgroundColor:'rgba(255,255,255,.75)',alignItems:'center',justifyContent:'center'}}><Ic n={icon} s={19} c={P.clay}/></View>
+    <Ic n="arrow-forward" s={17} c="rgba(52,44,39,.45)"/>
+   </View>
+   <View><T serif style={{fontSize:20,lineHeight:25}}>{t}</T><T style={{fontSize:13,lineHeight:18,marginTop:3,color:'rgba(52,44,39,.68)'}}>{line}</T></View>
+  </View>
+ </Pressable>;
+ const Contact=({icon,label,go})=><Pressable accessibilityRole="button" accessibilityLabel={label} onPress={go} style={{flex:1,alignItems:'center',gap:6,paddingVertical:12,borderRadius:16,backgroundColor:P.soft}}><Ic n={icon} s={19} c={P.clay}/><T style={{fontSize:12,fontWeight:'600'}}>{label}</T></Pressable>;
+ return<View style={{marginHorizontal:2}}>
+  <View style={{flexDirection:'row',justifyContent:'space-between',alignItems:'center'}}>
+   <R2RLogo h={30}/>
+   <M style={{fontSize:12,fontWeight:'600',letterSpacing:.2}}>{d.toLocaleDateString('en-GB',{weekday:'short',day:'numeric',month:'short'})}{hj?` · ${hj.replace(/ AH$/,'')}`:''}</M>
   </View>
 
-  <SectionHead title="You’re not on your own" sub="Revert 2 Reality has supported reverts since 1997."/>
-  <Photo2 src={IMG.community} h={190} label="Reverts sharing a meal together"/>
-  <View style={{marginTop:8}}>
-   <Row first icon="globe-outline" title={R2R_INFO.siteLabel} sub="Events, classes and support" onPress={()=>Linking.openURL(R2R_INFO.site).catch(()=>{})}/>
-   <Row icon="mail-outline" title={R2R_INFO.email} sub="Questions, or just to talk" onPress={()=>Linking.openURL(`mailto:${R2R_INFO.email}`).catch(()=>{})}/>
-   <Row icon="call-outline" title={R2R_INFO.phone} sub="Call or WhatsApp the team" onPress={()=>Linking.openURL(R2R_INFO.tel).catch(()=>{})}/>
-   <Row icon="gift-outline" title={s.order?'Welcome pack requested':'Your free welcome pack'} sub="A Qur’an, prayer mat and gentle guides" onPress={()=>!s.order&&setSheet('order')}/>
+  <View style={{marginTop:30}}>
+   <Pressable accessibilityRole="button" accessibilityLabel="Change your name" onPress={()=>setSheet('name')} style={{alignSelf:'flex-start'}}>
+    <T style={{fontSize:15,fontWeight:'600',color:P.clay}}>Assalāmu ʿalaykum{s.name?`, ${s.name}`:''}</T>
+   </Pressable>
+   <T serif style={{fontSize:36,lineHeight:42,marginTop:4,letterSpacing:-.8}}>Welcome home.</T>
+   <M style={{fontSize:15,lineHeight:22,marginTop:6}}>Wherever you are on your journey, you’re in the right place.</M>
   </View>
-  <View style={{flexDirection:'row',justifyContent:'center',gap:12,marginTop:18}}>
-   {R2R_INFO.social.map(([ic,u])=><Pressable key={u} accessibilityRole="link" accessibilityLabel={ic.replace('logo-','')} onPress={()=>Linking.openURL(u).catch(()=>{})} style={{width:44,height:44,borderRadius:22,borderWidth:1,borderColor:P.line,alignItems:'center',justifyContent:'center'}}><Ic n={ic} s={18} c={P.ink}/></Pressable>)}
+
+  <PrayerHero/>
+
+  <HomeSection title="Where to begin"/>
+  <View style={{flexDirection:'row',gap:12}}>
+   <Tile bg="#F3DFE0" icon="leaf-outline" t="New to Islam" line="Your step-by-step path" go={()=>openLearn('path')}/>
+   <Tile bg="#E7E1F2" icon="compass-outline" t="Soul searching" line="Big questions, honest answers" go={()=>openShelf('soul')}/>
   </View>
-  <M style={{fontSize:12,textAlign:'center',marginTop:14,marginBottom:20}}>{R2R_INFO.name} · {R2R_INFO.tagline}</M>
+
+  {nextL&&<>
+   <HomeSection title="Your path" action="View all" onAction={()=>openLearn('path')}/>
+   <HomeCard label={`Continue: ${nextL.title}`} onPress={()=>openLesson(nextL.id)}>
+    <View style={{flexDirection:'row',alignItems:'center',gap:14}}>
+     <View style={{width:52,height:52,borderRadius:16,backgroundColor:tint(P.clay,.08),alignItems:'center',justifyContent:'center'}}><T serif style={{fontSize:20,color:P.clay}}>{String(doneN+1).padStart(2,'0')}</T></View>
+     <View style={{flex:1}}>
+      <T style={{fontSize:12,fontWeight:'700',letterSpacing:1.2,color:P.mut}}>{doneN?'UP NEXT':'START HERE'}</T>
+      <T style={{fontSize:17,lineHeight:22,fontWeight:'600',marginTop:3}} numberOfLines={2}>{nextL.title}</T>
+     </View>
+     <View style={{width:38,height:38,borderRadius:19,backgroundColor:P.clay,alignItems:'center',justifyContent:'center'}}><Ic n="play" s={15} c="#fff"/></View>
+    </View>
+    <View style={{flexDirection:'row',alignItems:'center',gap:10,marginTop:16}}>
+     <View style={{flex:1,height:5,borderRadius:3,backgroundColor:P.line,overflow:'hidden'}}><View style={{width:`${Math.max(3,pct*100)}%`,height:5,borderRadius:3,backgroundColor:P.clay}}/></View>
+     <M style={{fontSize:12,fontVariant:['tabular-nums']}}>{doneN} of {FLAT.length}</M>
+    </View>
+   </HomeCard>
+  </>}
+
+  <HomeSection title={`This ${part}`}/>
+  <HomeCard style={{paddingVertical:24,paddingHorizontal:22}}>
+   <View style={{flexDirection:'row',alignItems:'center',gap:8}}><Star8 size={14} color={P.clay}/><T style={{fontSize:12,fontWeight:'700',letterSpacing:1.4,color:P.clay}}>REFLECTION</T></View>
+   <T serif style={{fontSize:22,lineHeight:31,marginTop:12,letterSpacing:-.2}}>“{rich(ref.q)}”</T>
+   <Pressable disabled={!url} accessibilityRole="link" onPress={()=>url&&Linking.openURL(url).catch(()=>{})} hitSlop={8} style={{marginTop:12,alignSelf:'flex-start'}}><M style={{fontSize:13,fontWeight:'600'}}>{ref.src}</M></Pressable>
+  </HomeCard>
+  {routine&&<HomeCard style={{marginTop:12,paddingVertical:16}} label={`${routine.title}. ${routine.duas.length} duas`} onPress={()=>setLocalSheet({kind:'routine',item:routine})}>
+   <View style={{flexDirection:'row',alignItems:'center',gap:14}}>
+    <View style={{width:44,height:44,borderRadius:22,backgroundColor:'#F4EDD6',alignItems:'center',justifyContent:'center'}}><Ic n={h>=5&&h<17?'sunny-outline':'moon-outline'} s={20} c="#9C7A3A"/></View>
+    <View style={{flex:1}}><T style={{fontSize:16,fontWeight:'600'}}>{routine.title}</T><M style={{fontSize:13,marginTop:1}}>{routine.duas.length} duas · {routine.sub}</M></View>
+    <Ic n="chevron-forward" s={17} c={P.mut}/>
+   </View>
+  </HomeCard>}
+
+  <HomeSection title="You’re not on your own"/>
+  <HomeCard style={{padding:0,overflow:'hidden'}}>
+   <Photo2 src={IMG.community} h={150} style={{borderRadius:0}} label="Reverts sharing a meal together"/>
+   <View style={{padding:18}}>
+    <T style={{fontSize:16,fontWeight:'600'}}>{R2R_INFO.name}</T>
+    <M style={{fontSize:14,lineHeight:20,marginTop:3}}>Supporting reverts since 1997, with classes, events and someone to talk to.</M>
+    <View style={{flexDirection:'row',gap:8,marginTop:14}}>
+     <Contact icon="globe-outline" label="Website" go={()=>Linking.openURL(R2R_INFO.site).catch(()=>{})}/>
+     <Contact icon="mail-outline" label="Email" go={()=>Linking.openURL(`mailto:${R2R_INFO.email}`).catch(()=>{})}/>
+     <Contact icon="call-outline" label="Call" go={()=>Linking.openURL(R2R_INFO.tel).catch(()=>{})}/>
+    </View>
+    <Pressable accessibilityRole="button" onPress={()=>!s.order&&setSheet('order')} style={{flexDirection:'row',alignItems:'center',gap:12,marginTop:14,paddingTop:14,borderTopWidth:StyleSheet.hairlineWidth*2,borderColor:P.line}}>
+     <Ic n="gift-outline" s={19} c={P.clay}/>
+     <View style={{flex:1}}><T style={{fontSize:15,fontWeight:'600'}}>{s.order?'Welcome pack requested':'Your free welcome pack'}</T><M style={{fontSize:13}}>A Qur’an, prayer mat and gentle guides</M></View>
+     {!s.order&&<Ic n="chevron-forward" s={17} c={P.mut}/>}
+    </Pressable>
+   </View>
+  </HomeCard>
+  <View style={{flexDirection:'row',justifyContent:'center',gap:12,marginTop:22}}>
+   {R2R_INFO.social.map(([ic,u])=><Pressable key={u} accessibilityRole="link" accessibilityLabel={ic.replace('logo-','')} onPress={()=>Linking.openURL(u).catch(()=>{})} style={{width:42,height:42,borderRadius:21,backgroundColor:'#FFFFFF',alignItems:'center',justifyContent:'center',...SOFT_SHADOW}}><Ic n={ic} s={17} c={P.ink}/></Pressable>)}
+  </View>
+  <M style={{fontSize:12,textAlign:'center',marginTop:14,marginBottom:84}}>{R2R_INFO.name} · {R2R_INFO.tagline}</M>
+  <DuaSheet open={sheet} close={()=>setLocalSheet(null)}/>
  </View>
 }
 function QiblaSheet({open,close}){return<Sheet open={open} onClose={close}><Qibla/><View style={{height:12}}/></Sheet>}
