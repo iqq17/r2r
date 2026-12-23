@@ -291,7 +291,7 @@ const IMG={
  library:require('./assets/welcome-pack.jpg'),quran:require('./assets/learning-quran-corner-mobile.jpg'),
 };
 /* Articles get a photo when one fits; the rest open on their paper colour. */
-const ARTICLE_IMG={'how-dua':IMG.dua,'best-times':IMG.dusk,'why-here':IMG.soul,'signs':require('./assets/scene-learn-mist.jpg'),'quran-intro':IMG.quran,'community':IMG.community,'fresh-start':IMG.path,'jesus':require('./assets/story-maryam-grove.jpg'),'ramadan':require('./assets/story-musa-calm.jpg')};
+const ARTICLE_IMG={'how-dua':IMG.dua,'best-times':require('./assets/quran-ayah-reflection-bg-mobile.jpg'),'why-here':IMG.soul,'signs':require('./assets/scene-learn-mist.jpg'),'quran-intro':IMG.quran,'community':IMG.community,'fresh-start':IMG.path,'jesus':require('./assets/story-maryam-grove.jpg'),'ramadan':require('./assets/story-musa-calm.jpg')};
 const hijri=d=>{try{const s=new Intl.DateTimeFormat('en-GB-u-ca-islamic-umalqura',{day:'numeric',month:'long',year:'numeric'}).format(d);return/\d/.test(s)&&!/\d{4}\s*$/.test(s.replace(/AH$/,''))?s:s.replace(/\s*AH$/,'')+' AH'}catch(e){return null}};
 
 /* Type */
