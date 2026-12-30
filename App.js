@@ -827,27 +827,9 @@ function Worship(){
 }
 
 /* ---------- Devotions ---------- */
-function HexTile({w,color,label,n,onPress,P}){
- const h=Math.round(w*1.1547);
- return<Pressable accessibilityRole="button" accessibilityLabel={label} onPress={onPress} style={{width:w,height:h,alignItems:'center',justifyContent:'center'}}>
-  <Svg width={w} height={h} viewBox="0 0 100 115.47" style={{position:'absolute'}}><Path d="M50 2 L97 29.4 L97 86.1 L50 113.5 L3 86.1 L3 29.4 Z" fill={pastel(color,P)} strokeLinejoin="round"/></Svg>
-  <T style={{fontSize:11,fontWeight:'700',letterSpacing:1,color:P.isDark?P.mut:'#8A7A70'}}>{n}</T>
-  <T serif numberOfLines={3} style={{fontSize:14,lineHeight:17,textAlign:'center',marginTop:4,paddingHorizontal:w*.17,color:P.isDark?P.ink:pastelInk}}>{label}</T>
- </Pressable>
-}
-function FeatureArticle({id,eyebrow}){
- const{P,openArticle}=useContext(Ctx),a=articleById(id),img=ARTICLE_IMG[id];
- return<Pressable accessibilityRole="button" accessibilityLabel={`${a.title}. ${a.sub}. Article, ${a.mins} minutes`} onPress={()=>{haptic.tap();openArticle(id)}}>
-  {img?<Photo2 src={img} h={200}/>:null}
-  <Eyebrow2 style={{marginTop:img?16:0}}>{eyebrow||`ARTICLE · ${a.mins} MIN`}</Eyebrow2>
-  <View style={{flexDirection:'row',alignItems:'flex-end',gap:12}}><View style={{flex:1}}><T serif style={{fontSize:24,lineHeight:30,marginTop:4}}>{a.title}</T><M style={{fontSize:14,lineHeight:20,marginTop:3}}>{a.sub}</M></View><View style={{width:40,height:40,borderRadius:20,borderWidth:1,borderColor:P.line,alignItems:'center',justifyContent:'center'}}><Ic n="arrow-forward" s={16} c={P.ink}/></View></View>
- </Pressable>
-}
 function Devotions(){
- const{P,s,up,openArticle}=useContext(Ctx),{width}=useWindowDimensions(),[sheet,setSheet]=useState(null),[seg,setSeg]=useState('daily');
- const shape=s.duaShape||'hex',inner=Math.min(width,600)-40,hexW=Math.floor((inner-16)/3);
+ const{P,s,up,openArticle}=useContext(Ctx),[sheet,setSheet]=useState(null),[seg,setSeg]=useState('daily');
  const openDua=d=>{haptic.tap();setSheet({kind:'daily',item:{title:d.label,sub:'Daily dua',ids:[d.id]}})};
- const shapeToggle=<View style={{flexDirection:'row',borderRadius:99,borderWidth:1,borderColor:P.line,padding:3,backgroundColor:'#FFFFFF'}}>{[['rect','square-outline','Rectangles'],['hex','prism-outline','Hexagons']].map(([k,ic,l])=><Pressable key={k} accessibilityRole="button" accessibilityLabel={`Show as ${l.toLowerCase()}`} accessibilityState={{selected:shape===k}} onPress={()=>{haptic.select();up({duaShape:k})}} style={{width:36,height:28,borderRadius:99,alignItems:'center',justifyContent:'center',backgroundColor:shape===k?tint(P.clay,.1):'transparent'}}><Ic n={ic} s={14} c={shape===k?P.clay:P.mut}/></Pressable>)}</View>;
  const SEGS=[['daily','Daily duas'],['feel','Feelings'],['routine','Morning & evening']];
  const RMIST={morning:'morning',evening:'dusk',sleep:'night',moments:'day'};
  const Learn=({id,img})=>{const a=articleById(id);return a?<Pressable accessibilityRole="button" accessibilityLabel={`${a.title}. ${a.mins} minute read`} onPress={()=>{haptic.tap();openArticle(id)}} style={{flex:1}}>
@@ -869,17 +851,14 @@ function Devotions(){
 
   {seg==='daily'&&<A.View key="daily" style={enter(false,260,6)}>
    <View style={{flexDirection:'row',alignItems:'center',justifyContent:'space-between',marginTop:24,marginBottom:16}}>
-    <M style={{flex:1,fontSize:14,lineHeight:20}}>The eight to learn first, from waking to sleep.</M>{shapeToggle}
+    <M style={{flex:1,fontSize:14,lineHeight:20}}>The eight to learn first, from waking to sleep.</M>
    </View>
-   {shape==='hex'?<View style={{flexDirection:'row',flexWrap:'wrap',justifyContent:'center',columnGap:8,rowGap:-Math.round(hexW*.2)}}>
-    {DAILY_DUAS.map((d,i)=><View key={d.id} style={{marginLeft:Math.floor(i/3)%2&&i%3===0?hexW/2+4:0}}><HexTile w={hexW} n={String(i+1).padStart(2,'0')} color={PASTEL[i]} label={d.label} P={P} onPress={()=>openDua(d)}/></View>)}
-   </View>
-   :<View style={{flexDirection:'row',flexWrap:'wrap',justifyContent:'space-between',rowGap:12}}>
+   <View style={{flexDirection:'row',flexWrap:'wrap',justifyContent:'space-between',rowGap:12}}>
     {DAILY_DUAS.map((d,i)=><Pressable key={d.id} accessibilityRole="button" accessibilityLabel={d.label} onPress={()=>openDua(d)} style={{width:'48%',minHeight:110,borderRadius:20,padding:16,backgroundColor:PASTEL[i],justifyContent:'space-between'}}>
      <T style={{fontSize:11,fontWeight:'700',letterSpacing:1,color:'#8A7A70'}}>{String(i+1).padStart(2,'0')}</T>
      <T serif style={{fontSize:17,lineHeight:22,marginTop:14,color:pastelInk}}>{d.label}</T>
     </Pressable>)}
-   </View>}
+   </View>
   </A.View>}
 
   {seg==='feel'&&<A.View key="feel" style={enter(false,260,6)}>
