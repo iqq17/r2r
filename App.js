@@ -673,15 +673,11 @@ function PathStars({path}){
    <View style={{width:46,height:46,alignItems:'center',justifyContent:'center',backgroundColor:'#fff'}}><View style={{position:'absolute'}}><Star8 size={44} color={c} opacity={on||x.done?1:.18}/></View>{x.done?<Ionicons name="checkmark" size={18} color="#fff"/>:<T serif keep style={{fontSize:16,lineHeight:21,fontWeight:'600',color:on?'#fff':P.ink}}>{x.n||i+1}</T>}</View>
    <T style={{fontSize:13,marginTop:6,fontWeight:on?'700':'500',color:on?P.ink:P.mut}}>{x.l}</T></Pressable>})}</View></HomeCard></>
 }
-/* A person to talk to. */
-function TalkCard({path}){
- const{P}=useContext(Ctx),two=SECOND[path.second],wa=x=>Linking.openURL(waLink(x)).catch(()=>{}),hello=practises(path)?'As-salamu alaykum, I’d like to talk to someone at R2R.':'Hello, I have a question and I’d like to talk to someone at R2R.';
- return<HomeCard style={{marginTop:34,padding:0,overflow:'hidden'}}>
-  {path.id!=='supporting'&&<Photo2 src={IMG.community} h={130} style={{borderRadius:0}} label="Reverts sharing a meal together"/>}
-  <View style={{padding:18}}><T serif style={{fontSize:16,lineHeight:22,fontStyle:'italic',color:P.clay}}>{path.talk[0]}</T><T serif style={{fontSize:22,lineHeight:28}}>Talk to someone at R2R</T><M style={{fontSize:14,lineHeight:20,marginTop:5}}>{path.talk[1]}</M>
-   <View style={{flexDirection:'row',gap:10,marginTop:14}}><HomeBtn green icon="logo-whatsapp" label="WhatsApp" onPress={()=>wa(hello)}/><HomeBtn label={two.label} onPress={()=>wa(two.text)}/></View>
-   <View style={{flexDirection:'row',gap:18,marginTop:10}}><Quiet label={`Call ${R2R_INFO.phone}`} onPress={()=>Linking.openURL(R2R_INFO.tel).catch(()=>{})}/><Quiet label="Email us" onPress={()=>Linking.openURL(`mailto:${R2R_INFO.email}`).catch(()=>{})}/></View></View>
- </HomeCard>
+/* A person to talk to. Lives in Your space, with only the ways that work from any country. */
+function TalkSheet({open,close}){
+ const{s}=useContext(Ctx),path=pathOf(s),hello=practises(path)?'As-salamu alaykum, I’d like to talk to someone at R2R.':'Hello, I have a question and I’d like to talk to someone at R2R.';
+ return<Sheet open={open} onClose={close}><T serif style={{fontSize:24}}>Talk to someone</T><M style={{fontSize:14,lineHeight:20}}>{path.talk[1]}</M>
+  <View style={{flexDirection:'row',gap:10}}><HomeBtn green icon="logo-whatsapp" label="WhatsApp" onPress={()=>Linking.openURL(waLink(hello)).catch(()=>{})}/><HomeBtn icon="mail-outline" label="Email" onPress={()=>Linking.openURL(`mailto:${R2R_INFO.email}`).catch(()=>{})}/></View></Sheet>
 }
 function EventCard({path}){
  const{P,now}=useContext(Ctx),e=COMMUNITY.socials,d=nextEvent(e,now);
@@ -753,7 +749,6 @@ function HomeR2R(){
    <LinkRows rows={[{icon:'cafe-outline',title:COMMUNITY.cafe.title,sub:COMMUNITY.cafe.line,go:()=>Linking.openURL(waLink('Hello, I’d like to know more about the Wellbeing Café.')).catch(()=>{})},{icon:'people-outline',title:'Come to an event together',sub:'Friday Socials · family and friends welcome',go:()=>Linking.openURL(waLink('Hello, I’d like to come to Friday Socials with someone I’m supporting.')).catch(()=>{})},{icon:'chatbubble-ellipses-outline',title:'Questions you can ask',sub:'Food, family occasions, Ramadan',go:()=>setHelpOpen(true)}]}/>
    <PrayerStrip line={path.strip}/>
   </>}
-  <TalkCard path={path}/>
   <EventCard path={path}/>
   {path.id==='new'&&<View style={{marginTop:12}}><LinkRows rows={[{icon:'gift-outline',title:s.order?'Welcome pack: message ready':'Your free welcome pack',sub:s.order?'Tap to open the message again':`Qur’an, prayer mat and guides · ${COMMUNITY.postage} postage`,go:()=>setSheet('order')}]}/></View>}
   <View style={{alignItems:'center',marginTop:30,marginBottom:84}}><R2RLogo h={32}/><M style={{fontSize:13,textAlign:'center',marginTop:10}}>Made with care in {COMMUNITY.place} · Charity {COMMUNITY.charity}</M>
@@ -1876,11 +1871,12 @@ function YourSpace({open,close}){
    <M style={{fontSize:12,fontWeight:'700',letterSpacing:1.2,marginTop:26,marginBottom:10}}>PRAYER TIMES</M>
    <HomeCard style={{paddingVertical:2}}>{row('location-outline','Prayer times for',s.loc.name,()=>setSub('city'),true)}{row('notifications-outline','Prayer reminders',s.rem?'On':'Off',()=>setSub('reminders'))}</HomeCard>
    <M style={{fontSize:12,fontWeight:'700',letterSpacing:1.2,marginTop:26,marginBottom:10}}>ABOUT YOU</M>
-   <HomeCard style={{paddingVertical:2}}>{row('person-outline','Your name',s.name||'Add',()=>setSub('name'),true)}{row('text-outline','Text size','Follows your phone')}{row('heart-outline','Privacy, in plain English','',()=>setSub('privacy'))}</HomeCard>
+   <HomeCard style={{paddingVertical:2}}>{row('person-outline','Your name',s.name||'Add',()=>setSub('name'),true)}{row('text-outline','Text size','Follows your phone')}{row('heart-outline','Privacy, in plain English','',()=>setSub('privacy'))}{row('chatbubble-ellipses-outline','Talk to someone','',()=>setSub('talk'))}</HomeCard>
    {PREVIEW&&<><M style={{fontSize:12,fontWeight:'700',letterSpacing:1.2,marginTop:26,marginBottom:10}}>PREVIEW ONLY: SEE ANOTHER DAY</M><HomeCard><View style={{flexDirection:'row',flexWrap:'wrap',gap:8}}>{SCENES.map(([l,a])=>{const v=a?+new Date(...a):null;return<Chip key={l} label={l} on={scene===v} onPress={()=>{setScene(v);close()}}/>})}</View></HomeCard></>}
   </ScrollView>
   <PathSheet open={sub==='path'} close={()=>setSub(null)} done={close}/>
   <Sheet open={sub==='city'} onClose={()=>setSub(null)}><T serif style={{fontSize:24}}>Prayer times for</T><CityPicker/><Btn label="Done" onPress={()=>setSub(null)}/></Sheet>
+  <TalkSheet open={sub==='talk'} close={()=>setSub(null)}/>
   <Sheet open={sub==='privacy'} onClose={()=>setSub(null)}><T serif style={{fontSize:24}}>Privacy, in plain English</T>{['Your name, path, progress and saved duas stay on this phone. There is no account.','Your location is used on this phone to work out prayer times. We only ask for it if you choose “Use my location”.','If you message, email or call R2R, or ask for a welcome pack, they will see what you send them.','Recitations and Quran text are loaded from the internet, so those services can see that a request was made.','If you delete the app, everything saved in it is deleted too.'].map(x=><View key={x} style={{flexDirection:'row',gap:10}}><Ic n="checkmark-circle-outline" s={18} c={P.clay}/><T style={{flex:1,fontSize:15,lineHeight:22}}>{x}</T></View>)}<Btn label="Close" onPress={()=>setSub(null)}/></Sheet>
   <Sheets sheet={sub==='name'||sub==='reminders'?sub:null} close={()=>setSub(null)}/>
  </View></Modal>
