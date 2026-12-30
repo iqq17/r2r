@@ -639,10 +639,27 @@ function ReadCard2({id}){
  </HomeCard>
 }
 /* Prayer times as information only. */
+/* Prayer times as information only: the day drawn as one arc of light, with the five prayers along it. */
+const ARC_PTS=[[35,70],[105,26],[175,12],[245,26],[315,70]];
 function PrayerStrip({line}){
- const{P,s,now}=useContext(Ctx),TM=pst(s.loc,new Date(now)).T;
- return<View style={{marginTop:22,borderRadius:22,padding:18,backgroundColor:'#F1E9DD'}}><T style={{fontSize:15,lineHeight:21}}>{line} {s.loc.name}:</T>
-  <View style={{flexDirection:'row',marginTop:12}}>{ORDER.map(n=><View key={n} style={{flex:1,alignItems:'center'}}><T style={{fontSize:16,fontWeight:'600',fontVariant:['tabular-nums']}}>{fmt(TM[n])}</T><T style={{fontSize:12,marginTop:2,color:'#6B5D55'}}>{n}</T></View>)}</View></View>
+ const{s,now}=useContext(Ctx),TM=pst(s.loc,new Date(now)).T;
+ return<View accessible accessibilityLabel={`${line} Today in ${s.loc.name}: ${ORDER.map(n=>`${n} ${fmt(TM[n])}`).join(', ')}`} style={{marginTop:34,borderRadius:28,overflow:'hidden',backgroundColor:'#5E5470'}}>
+  <MistBg colors={['#3B435F','#655872','#80595A']} id="arcmist"/>
+  <View style={{paddingTop:28,paddingBottom:26}}>
+   <T serif style={{fontSize:21,lineHeight:28,fontStyle:'italic',color:'#FFFFFF',textAlign:'center',paddingHorizontal:16}}>{line}</T>
+   <T style={{fontSize:13,lineHeight:18,color:'rgba(255,255,255,.88)',textAlign:'center',marginTop:6}}>Today in {s.loc.name}</T>
+   <View style={{marginHorizontal:10,marginTop:20}}>
+    <View style={{width:'100%',aspectRatio:350/86}}><Svg width="100%" height="100%" viewBox="0 0 350 86">
+     <Defs><SRadial id="arcglow" cx="50%" cy="50%" r="50%"><Stop offset="0" stopColor="#FFE9CF" stopOpacity=".6"/><Stop offset="1" stopColor="#FFE9CF" stopOpacity="0"/></SRadial></Defs>
+     <Path d="M35 70 C58 44 80 34 105 26 C128 16 150 12 175 12 C200 12 222 16 245 26 C270 34 292 44 315 70" fill="none" stroke="rgba(255,255,255,.5)" strokeWidth="1"/>
+     {ARC_PTS.map(([x,y],k)=>{const edge=k===0||k===4;return<React.Fragment key={k}><Circle cx={x} cy={y} r={edge?9:12} fill="url(#arcglow)"/><Circle cx={x} cy={y} r={edge?2.8:3.6} fill={edge?'#C9C3DB':'#FFF4E4'}/></React.Fragment>})}
+    </Svg></View>
+    <View style={{flexDirection:'row',marginTop:2}}>{ORDER.map(n=><View key={n} style={{flex:1,alignItems:'center'}}>
+     <T style={{fontFamily:'Inter_300Light',fontWeight:'300',fontSize:18,lineHeight:24,color:'#FFFFFF',fontVariant:['tabular-nums']}}>{fmt(TM[n])}</T>
+     <T style={{fontSize:12,lineHeight:17,marginTop:2,color:'rgba(255,255,255,.9)'}}>{n}</T></View>)}</View>
+   </View>
+  </View>
+ </View>
 }
 /* Four star medallions showing where someone is. */
 function PathStars({path}){
