@@ -23,6 +23,10 @@ import {NMG,NMG_CHAPTERS,nmgPage} from './lib/newMuslimGuide';
 import {VIDEO_SHELVES,courseLessons,courseSections,ytThumb,ytWatch,ytEmbed,ytList} from './lib/videos';
 import {getQuestion,listQuestions,QUESTION_CATEGORIES,submitCommunityQuestion,supabaseConfigured} from './lib/communityQuestions';
 import {FIQH,SITUATIONS} from './lib/fiqh';
+import {RAMADAN,IFTAR_DUA} from './lib/ramadan';
+import {PATHS,pathOf,practises,SECOND,CITIES,TRY_TODAY} from './lib/journeys';
+import {COMMUNITY,waLink,nextEvent,ramadanDay} from './lib/community';
+import {findStarter,STARTER_QUESTIONS} from './lib/starterQuestions';
 import {PACES,paceById,setPace,sayArabic,phrasesOf,reciteOf} from './lib/recite';
 
 if(Platform.OS==='web'&&typeof document!=='undefined'){const st=document.createElement('style');st.textContent='*{-webkit-tap-highlight-color:transparent}html,body{overscroll-behavior:none;-webkit-font-smoothing:antialiased;-moz-osx-font-smoothing:grayscale;text-rendering:optimizeLegibility}body{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}input,textarea{-webkit-user-select:text;user-select:text}';document.head.appendChild(st)}
@@ -345,9 +349,12 @@ function Noor({size=64,mood='idle',still,wave=0}){
  </View>
 }
 /* What Noor suggests right now: one line and one action, from the app's own state. */
-function noorSays({s,now,next,openLesson,openGuide,setTab}){
+function noorSays({s,now,next,openLesson,openGuide,setTab,openArticle}){
  const d=new Date(now),h=d.getHours(),nm=s.name?`, ${s.name}`:'',greet=h<12?'Good morning':h<17?'Good afternoon':'Good evening';
  const days=s.days||[],last=days.length?new Date(days[days.length-1]+'T12:00'):null,away=last?Math.floor((d-last)/864e5):0;
+ const path=pathOf(s);
+ if(path.id==='exploring')return{line:`Hello${nm}. Look around at your own pace. There’s a short read on what Muslims believe.`,cta:'What do Muslims believe?',go:()=>openArticle('believe')};
+ if(path.id==='supporting')return{line:`Hello${nm}. Thank you for being there for them. This short read may help.`,cta:'What your loved one is going through',go:()=>openArticle('loved-one')};
  const nextL=FLAT.find(l=>!lessonDone(l,s)),started=FLAT.some(l=>lessonDone(l,s)),mins=(next.t-now)/6e4;
  if(mins>0&&mins<=40)return{line:`${next.n} is in ${dur(next.t-now)}. Would a quick refresher help?`,cta:`How to pray ${next.n}`,go:()=>openGuide('salah',next.n)};
  if(away>=3&&nextL)return{line:`Welcome back${nm}. It’s lovely to see you. Shall we pick up where you left off?`,cta:nextL.title,go:()=>openLesson(nextL.id)};
@@ -386,16 +393,15 @@ function NoorSheet({open,close,pick,say,go}){
 }
 /* Noor at the side of Home: small, waves now and then, opens Noor's sheet. */
 function NoorFab({bottom}){
- const{P,s,now,openLesson,openGuide,setTab}=useContext(Ctx),reduced=useReducedMotion(),{next}=pst(s.loc,new Date(now));
- const[open,setOpen]=useState(false),[feel,setFeel]=useState(null),[wave,setWave]=useState(0),[bubble,setBubble]=useState(true);
- useEffect(()=>{const b=setTimeout(()=>setBubble(false),5200);if(reduced)return()=>clearTimeout(b);const first=setTimeout(()=>setWave(1),900);const t=setInterval(()=>setWave(w=>w+1),11000);return()=>{clearTimeout(b);clearTimeout(first);clearInterval(t)}},[reduced]);
- const say=noorSays({s,now,next,openLesson,openGuide,setTab}),hi=s.name?`Salām, ${s.name}!`:'Salām!';
+ const{P,s,now,openLesson,openGuide,setTab,openArticle}=useContext(Ctx),reduced=useReducedMotion(),{next}=pst(s.loc,new Date(now));
+ const[open,setOpen]=useState(false),[feel,setFeel]=useState(null),[wave,setWave]=useState(0);
+ useEffect(()=>{if(reduced)return;const first=setTimeout(()=>setWave(1),900);const t=setInterval(()=>setWave(w=>w+1),11000);return()=>{clearTimeout(first);clearInterval(t)}},[reduced]);
+ const say=noorSays({s,now,next,openLesson,openGuide,setTab,openArticle});
  return<>
-  <View pointerEvents="box-none" style={{position:'absolute',right:10,bottom,flexDirection:'row',alignItems:'center'}}>
-   {bubble&&<A.View pointerEvents="none" style={[{marginRight:2,backgroundColor:P.card,borderRadius:16,borderBottomRightRadius:5,paddingHorizontal:12,paddingVertical:8,borderWidth:1,borderColor:P.edge,shadowColor:'#2A2018',shadowOpacity:.08,shadowRadius:12,shadowOffset:{width:0,height:4}},enter(reduced,300,6,1100)]}><T style={{fontSize:13,fontWeight:'600'}}>{hi}</T></A.View>}
-   <Pressable accessibilityRole="button" accessibilityLabel="Noor, your companion" onPress={()=>{haptic.tap();setBubble(false);setOpen(true)}} hitSlop={8} style={{width:72,height:76,alignItems:'center',justifyContent:'flex-end'}}>
+  <View pointerEvents="box-none" style={{position:'absolute',right:4,bottom,flexDirection:'row',alignItems:'center'}}>
+   <Pressable accessibilityRole="button" accessibilityLabel="Noor, your companion" onPress={()=>{haptic.tap();setOpen(true)}} hitSlop={8} style={{width:54,height:58,alignItems:'center',justifyContent:'flex-end'}}>
     <View pointerEvents="none" style={{position:'absolute',bottom:3,width:34,height:6,borderRadius:3,backgroundColor:'rgba(42,32,24,.10)'}}/>
-    <Noor size={68} wave={wave}/>
+    <Noor size={50} wave={wave}/>
    </Pressable>
   </View>
   <NoorSheet open={open} close={()=>setOpen(false)} say={say} go={()=>{setOpen(false);setTimeout(say.go,250)}} pick={f=>{setOpen(false);setTimeout(()=>setFeel({kind:'feeling',item:f}),280)}}/>
@@ -422,63 +428,113 @@ function MistBg({colors,id}){
   <Circle cx="18" cy="70" r="38" fill={`url(#${id}m)`}/><Circle cx="88" cy="28" r="30" fill={`url(#${id}m)`}/>
  </Svg>
 }
-const Pill=({label,icon,solid,onPress,ink='#2E2A2A'})=><Pressable accessibilityRole="button" onPress={()=>{haptic.tap();onPress()}} style={{height:46,paddingHorizontal:22,borderRadius:23,flexDirection:'row',alignItems:'center',justifyContent:'center',gap:8,backgroundColor:solid?'#FFFFFF':'rgba(255,255,255,.16)',borderWidth:solid?0:1,borderColor:'rgba(255,255,255,.55)'}}>
+const Pill=({label,icon,solid,onPress,ink='#2E2A2A'})=><Pressable accessibilityRole="button" onPress={()=>{haptic.tap();onPress()}} style={{height:46,paddingHorizontal:14,borderRadius:23,flexDirection:'row',alignItems:'center',justifyContent:'center',gap:8,backgroundColor:solid?'#FFFFFF':'rgba(38,30,42,.3)',borderWidth:solid?0:1,borderColor:'rgba(255,255,255,.55)'}}>
  {icon&&<Ic n={icon} s={16} c={solid?ink:'#FFFFFF'}/>}<T style={{fontSize:15,fontWeight:'500',color:solid?ink:'#FFFFFF'}}>{label}</T>
 </Pressable>;
-function PrayerHero(){
- const{s,now,setSheet,openGuide,setQiblaOpen}=useContext(Ctx),ins=useSafeAreaInsets(),d=new Date(now),st=pst(s.loc,d),{next,cur,T:TM}=st,on=(cur||next).n;
- const mist=MIST[skyPhase(s.loc,d)]||MIST.day,q=Math.round(qibla(s.loc)),hj=hijri(d);
+/* What kind of day it is: an ordinary day, a Friday, or a part of the Ramadan day. */
+function dayMood(s,now){
+ const d=new Date(now),st=pst(s.loc,d),ram=ramadanDay(d),friday=d.getDay()===5&&d<st.T.Asr;
+ const phase=!ram?null:d<st.T.Fajr?(d.getHours()>=2?'suhoor':null):d<st.T.Maghrib?'fasting':d<st.T.Isha?'iftar':null;
+ return{d,st,ram,phase,friday};
+}
+const longDur=ms=>{const m=Math.max(0,Math.round(ms/6e4)),h=Math.floor(m/60),k=m%60;return[h&&`${h} hour${h===1?'':'s'}`,(k||!h)&&`${k} minute${k===1?'':'s'}`].filter(Boolean).join(' ')};
+const openMosques=()=>Linking.openURL('https://www.google.com/maps/search/?api=1&query=mosque+near+me').catch(()=>{});
+function HeroTop({bell}){
+ const{s,setSheet,setSpace}=useContext(Ctx),on=!!s.rem,round={width:42,height:42,borderRadius:21,alignItems:'center',justifyContent:'center',borderWidth:1,borderColor:'rgba(255,255,255,.5)'};
+ return<View style={{flexDirection:'row',justifyContent:'space-between',alignItems:'center'}}>
+  <R2RLogo h={28}/>
+  <View style={{flexDirection:'row',gap:10}}>
+   {bell&&<Pressable accessibilityRole="button" accessibilityLabel={on?'Prayer reminders are on. Change them':'Turn on prayer reminders'} onPress={()=>{haptic.tap();setSheet('reminders')}} style={[round,{backgroundColor:on?R2R.red:'rgba(255,255,255,.16)',borderColor:on?R2R.red:'rgba(255,255,255,.5)'}]}><Ionicons name={on?'notifications':'notifications-outline'} size={19} color="#fff"/></Pressable>}
+   <Pressable accessibilityRole="button" accessibilityLabel="Your space: your path, name and settings" onPress={()=>{haptic.tap();setSpace(true)}} style={[round,{backgroundColor:'rgba(255,255,255,.92)'}]}>{s.name?<T serif keep style={{fontSize:18,lineHeight:23,color:R2R.red,fontWeight:'600'}}>{s.name[0].toUpperCase()}</T>:<Ionicons name="person-outline" size={18} color={R2R.red}/>}</Pressable>
+  </View>
+ </View>
+}
+/* The words at the top of Home. They follow the person's path, then the day. */
+function heroWords(s,mood,path){
+ const nm=s.name?`, ${s.name}`:'',{ram,phase,friday}=mood;
+ if(!practises(path))return{hi:`Welcome${nm}.`,a:path.head[0],b:path.head[1]};
+ if(phase==='suhoor')return{hi:`Good morning${nm}.`,a:'Time for suhoor.',b:'Eat, drink, then rest.'};
+ if(phase==='iftar')return{hi:`Ramadan Mubarak${nm}.`,a:'The sun has set.',b:'Time to break your fast.'};
+ if(ram)return{hi:`Ramadan Mubarak${nm}.`,a:`Day ${ram}.`,b:'Gently does it.'};
+ if(s.mabrook&&Date.now()-s.mabrook<3*864e5)return{hi:`As-salamu alaykum${nm}.`,a:'Mabrook!',b:'Welcome to Islam.'};
+ if(friday)return{hi:`Jumuʿah Mubarak${nm}.`,a:'Friday, the',b:'best day of the week.'};
+ return{hi:`As-salamu alaykum${nm}.`,a:path.head[0],b:path.head[1]};
+}
+function HeroWords({w}){return<>
+ <T serif style={{fontSize:16,lineHeight:22,fontStyle:'italic',color:'rgba(255,255,255,.92)',textAlign:'center',marginTop:16}}>{w.hi}</T>
+ <T serif style={{fontSize:28,lineHeight:34,color:'#FFFFFF',textAlign:'center',marginTop:2}}>{w.a} <T serif style={{fontSize:28,lineHeight:34,fontStyle:'italic',color:'#FFFFFF'}}>{w.b}</T></T>
+</>}
+/* Exploring or supporting: a calm welcome, with no countdown, date or reminder. */
+function QuietHero({path}){
+ const{s,now}=useContext(Ctx),ins=useSafeAreaInsets(),mist=MIST[skyPhase(s.loc,new Date(now))]||MIST.day;
+ return<View style={{marginHorizontal:-20,marginTop:-(ins.top+14),borderBottomLeftRadius:34,borderBottomRightRadius:34,overflow:'hidden'}}>
+  <MistBg colors={mist} id="quietmist"/><View style={{...StyleSheet.absoluteFillObject,backgroundColor:'rgba(38,30,42,.24)'}}/>
+  <View style={{paddingTop:ins.top+14,paddingHorizontal:22,paddingBottom:34}}><HeroTop/><View style={{height:14}}/><HeroWords w={heroWords(s,dayMood(s,now),path)}/></View>
+ </View>
+}
+function PrayerHero({path}){
+ const{s,now,openGuide,setQiblaOpen}=useContext(Ctx),ins=useSafeAreaInsets(),mood=dayMood(s,now),{d,st,ram,phase,friday}=mood,{next,cur,T:TM}=st;
+ const mist=phase==='iftar'?['#6E2A2A','#9A4A40','#D08A66']:phase==='suhoor'?['#2A211F','#4A3730','#7A5A48']:MIST[skyPhase(s.loc,d)]||MIST.day,hj=hijri(d);
  const span=TM.Isha-TM.Fajr,tOf=x=>Math.max(0,Math.min(1,(x-TM.Fajr)/span)),R=104,C=120;
  const pt=t=>{const a=(-90+t*330)*Math.PI/180;return[C+R*Math.cos(a),C+R*Math.sin(a)]},[sx,sy]=pt(tOf(d));
- const hh=String(next.t.getHours()).padStart(2,'0'),mm=String(next.t.getMinutes()).padStart(2,'0');
+ const jum=friday&&((cur&&cur.n==='Dhuhr')||next.n==='Dhuhr'),until=cur&&cur.n==='Isha'?(d<TM.Fajr?`You can pray until Fajr at ${fmt(cur.e)}`:'It’s best to pray before midnight'):cur&&cur.n==='Fajr'?`You can pray until sunrise at ${fmt(cur.e)}`:cur&&`You can pray until ${ORDER[ORDER.indexOf(cur.n)+1]} at ${fmt(cur.e)}`;
+ /* The face shows either a prayer that can be prayed now, or the time of what comes next. */
+ const face=phase==='suhoor'?{t:TM.Fajr,k:'SUHOOR',l:`Until ${fmt(TM.Fajr)}`,sub:`${longDur(TM.Fajr-d)} left, then Fajr`}
+  :phase==='fasting'?{t:TM.Maghrib,k:'FASTING TODAY',l:`Iftar ${fmt(TM.Maghrib)}`,sub:`in ${longDur(TM.Maghrib-d)}`,more:cur?`It’s ${cur.n} time · ${next.n} at ${fmt(next.t)}`:`${next.n} at ${fmt(next.t)}`}
+  :phase==='iftar'?{w:'Iftar',k:`DAY ${ram} DONE`,l:'It’s iftar time',sub:`Maghrib until ${fmt(TM.Isha)}`}
+  :jum&&!cur?{t:next.t,k:'NEXT',l:'Jumuʿah',sub:`in ${dur(next.t-now)} · khutbah times vary by mosque`,more:'Sisters may attend, or pray Dhuhr at home.'}
+  :cur?{w:jum?'Jumuʿah':cur.n,k:`IT’S ${(jum?'Jumuʿah':cur.n).toUpperCase()} TIME`,l:until,sub:cur.n==='Isha'?`Next: Fajr at ${fmt(next.t)}`:null,more:jum?'Sisters may attend, or pray Dhuhr at home.':null}
+  :{t:next.t,k:'NEXT PRAYER',l:next.n,sub:`in ${dur(next.t-now)}`};
+ const two=n=>String(n).padStart(2,'0'),on=(cur||next).n;
  return<View style={{marginHorizontal:-20,marginTop:-(ins.top+14),borderBottomLeftRadius:34,borderBottomRightRadius:34,overflow:'hidden'}}>
-  <MistBg colors={mist} id="homemist"/>
+  <MistBg colors={mist} id="homemist"/><View style={{...StyleSheet.absoluteFillObject,backgroundColor:'rgba(38,30,42,.24)'}}/>
   <View style={{paddingTop:ins.top+14,paddingHorizontal:22,paddingBottom:22}}>
-   <View style={{flexDirection:'row',justifyContent:'space-between',alignItems:'center'}}>
-    <R2RLogo h={28}/>
-    <T style={{fontSize:12,fontWeight:'500',letterSpacing:1.6,color:'rgba(255,255,255,.85)'}}>{d.toLocaleDateString('en-GB',{day:'numeric',month:'short'}).toUpperCase()}{hj?` · ${hj.replace(/ AH$/,'').toUpperCase()}`:''}</T>
-   </View>
-   <Pressable accessibilityRole="button" accessibilityLabel="Change your name" onPress={()=>setSheet('name')} style={{alignSelf:'center',marginTop:16}}>
-    <T style={{fontSize:15,color:'rgba(255,255,255,.85)',textAlign:'center'}}>Assalāmu ʿalaykum{s.name?`, ${s.name}`:''}</T>
-   </Pressable>
-   <T serif style={{fontSize:30,lineHeight:36,color:'#FFFFFF',textAlign:'center',marginTop:4}}>Welcome home.</T>
+   <HeroTop bell/>
+   <HeroWords w={heroWords(s,mood,path)}/>
+   <T style={{fontSize:13,color:'rgba(255,255,255,.85)',textAlign:'center',marginTop:5}}>{d.toLocaleDateString('en-GB',{weekday:'long',day:'numeric',month:'long'})}{hj?` · ${hj.replace(/ AH$/,'')}`:''}</T>
 
-   <View style={{alignSelf:'center',width:196,height:196,marginTop:12,alignItems:'center',justifyContent:'center'}}>
-    <Svg style={StyleSheet.absoluteFill} width="196" height="196" viewBox="0 0 240 240">
+   <View style={{alignSelf:'center',width:164,height:164,marginTop:8,alignItems:'center',justifyContent:'center'}}>
+    <Svg style={StyleSheet.absoluteFill} width="164" height="164" viewBox="0 0 240 240">
      <Circle cx={C} cy={C} r={R} fill="none" stroke="rgba(255,255,255,.32)" strokeWidth="1"/>
      {ORDER.map(n=>{const[x,y]=pt(tOf(TM[n]));return<Circle key={n} cx={x} cy={y} r={n===on?3.4:2.2} fill={n===on?'#FFFFFF':'rgba(255,255,255,.55)'}/>})}
      <Circle cx={sx} cy={sy} r="10" fill="#FFFFFF" opacity=".18"/><Circle cx={sx} cy={sy} r="4.5" fill="#FFFFFF"/>
     </Svg>
-    <T style={{...THIN,fontSize:54,lineHeight:58,color:'#FFFFFF',fontVariant:['tabular-nums'],letterSpacing:-1}}>{hh}</T>
-    <T style={{...THIN,fontSize:54,lineHeight:58,color:'rgba(255,255,255,.62)',fontVariant:['tabular-nums'],letterSpacing:-1}}>{mm}</T>
+    {face.t?<>
+     <T style={{...THIN,fontSize:46,lineHeight:49,color:'#FFFFFF',fontVariant:['tabular-nums'],letterSpacing:-1}}>{two(face.t.getHours())}</T>
+     <T style={{...THIN,fontSize:46,lineHeight:49,color:'rgba(255,255,255,.72)',fontVariant:['tabular-nums'],letterSpacing:-1}}>{two(face.t.getMinutes())}</T>
+    </>:<>
+     <T style={{...THIN,fontSize:face.w.length>6?31:37,lineHeight:44,color:'#FFFFFF',letterSpacing:-1}}>{face.w}</T>
+     <T serif style={{fontSize:23,lineHeight:28,fontStyle:'italic',color:'rgba(255,255,255,.95)'}}>now</T>
+    </>}
    </View>
-   <T style={{fontSize:17,fontWeight:'600',color:'#FFFFFF',textAlign:'center',marginTop:10}}>{next.n}</T>
-   <T style={{fontSize:13,color:'rgba(255,255,255,.75)',textAlign:'center',marginTop:3}}>in {dur(next.t-now)} · {s.loc.name}</T>
+   <T style={{fontSize:11,fontWeight:'700',letterSpacing:1.5,color:'rgba(255,255,255,.88)',textAlign:'center',marginTop:8}}>{face.k} · {s.loc.name.toUpperCase()}</T>
+   <T style={{fontSize:17,lineHeight:23,fontWeight:'600',color:'#FFFFFF',textAlign:'center',marginTop:3}}>{face.l}</T>
+   {face.sub&&<T style={{fontSize:13,lineHeight:18,color:'rgba(255,255,255,.88)',textAlign:'center',marginTop:2}}>{face.sub}</T>}
+   {face.more&&<T style={{fontSize:13,lineHeight:18,color:'rgba(255,255,255,.88)',textAlign:'center'}}>{face.more}</T>}
 
-   <View style={{flexDirection:'row',marginTop:16}}>
-    {ORDER.map(n=>{const hi=n===on;return<View key={n} style={{flex:1,alignItems:'center'}}>
-     <T style={{fontSize:11,letterSpacing:.6,color:hi?'#FFFFFF':'rgba(255,255,255,.68)',fontWeight:hi?'700':'500'}}>{n.toUpperCase()}</T>
-     <T style={{fontSize:14,marginTop:4,color:'#FFFFFF',fontWeight:hi?'700':'400',fontVariant:['tabular-nums']}}>{fmt(TM[n])}</T>
+   <View style={{flexDirection:'row',marginTop:14}}>
+    {ORDER.map(n=>{const hi=n===on;return<View key={n} style={{flex:1,alignItems:'center',paddingVertical:6,borderRadius:14,backgroundColor:hi?'rgba(255,255,255,.2)':'transparent'}}>
+     <T style={{fontSize:12,color:'rgba(255,255,255,.9)',fontWeight:hi?'700':'500'}}>{n}</T>
+     <T style={{fontSize:14,marginTop:2,color:'#FFFFFF',fontWeight:hi?'700':'400',fontVariant:['tabular-nums']}}>{fmt(TM[n])}</T>
     </View>})}
    </View>
-   <View style={{flexDirection:'row',justifyContent:'center',gap:10,marginTop:16}}>
-    <Pill solid label={`How to pray ${next.n}`} onPress={()=>openGuide('salah',next.n)}/>
-    <Pill icon="compass-outline" label={`Qibla ${q}°`} onPress={()=>setQiblaOpen(true)}/>
+   <View style={{flexDirection:'row',justifyContent:'center',flexWrap:'wrap',gap:8,marginTop:14}}>
+    {jum?<Pill solid icon="location-outline" label="Mosques near you" onPress={openMosques}/>:path.id==='new'&&phase!=='suhoor'?<Pill solid label={`Pray ${on} with the guide`} onPress={()=>openGuide('salah',on)}/>:null}
+    <Pill icon="compass-outline" label="Qibla" onPress={()=>setQiblaOpen(true)}/>
    </View>
   </View>
  </View>
 }
 function ReflectionCard(){
- const{now}=useContext(Ctx),d=new Date(now),ref=reflectionFor(d),url=SRC_URL(ref.src),hj=hijri(d);
+ const{now}=useContext(Ctx),d=new Date(now),v=ayahOfDay(d),num=/(\d+:\d+)$/.exec(v.ref),url=num&&SRC_URL('Quran '+num[1]);
  return<View style={[{borderRadius:28,overflow:'hidden',minHeight:340,marginTop:14},SOFT_SHADOW]}>
   <Image source={require('./assets/scene-learn-mist.jpg')} accessible={false} resizeMode="cover" style={{position:'absolute',width:'100%',height:'100%'}}/>
   <Svg style={StyleSheet.absoluteFill} width="100%" height="100%" preserveAspectRatio="none" viewBox="0 0 10 10"><Defs><SLinear id="refshade" x1="0" y1="0" x2="0" y2="1"><Stop offset="0" stopColor="#3A3342" stopOpacity=".05"/><Stop offset=".45" stopColor="#3A3342" stopOpacity=".35"/><Stop offset="1" stopColor="#2A2533" stopOpacity=".88"/></SLinear></Defs><Rect x="0" y="0" width="10" height="10" fill="url(#refshade)"/></Svg>
   <View style={{flex:1,justifyContent:'flex-end',padding:24}}>
-   <T style={{...THIN,fontSize:58,lineHeight:62,color:'#FFFFFF'}}>{String(d.getDate()).padStart(2,'0')}</T>
-   <T style={{fontSize:11,fontWeight:'600',letterSpacing:2,color:'rgba(255,255,255,.85)',marginTop:2}}>{d.toLocaleDateString('en-GB',{month:'short',year:'numeric'}).toUpperCase()}{hj?` · ${hj.replace(/ AH$/,'').toUpperCase()}`:''}</T>
-   <T style={{fontSize:20,lineHeight:28,fontWeight:'600',color:'#FFFFFF',marginTop:16}}>{rich(ref.q)}</T>
+   <T style={{fontFamily:ARABIC_FONT,fontSize:29,lineHeight:54,color:'#FFFFFF',textAlign:'right',writingDirection:'rtl'}}>{v.ar}</T>
+   <T serif style={{fontSize:21,lineHeight:29,color:'#FFFFFF',marginTop:10}}>“{v.en}”</T>
    <View style={{width:22,height:1,backgroundColor:'rgba(255,255,255,.6)',marginTop:16}}/>
-   <Pressable disabled={!url} accessibilityRole="link" onPress={()=>url&&Linking.openURL(url).catch(()=>{})} hitSlop={8} style={{marginTop:12,alignSelf:'flex-start'}}><T serif style={{fontSize:14,fontStyle:'italic',color:'rgba(255,255,255,.85)'}}>{ref.src}</T></Pressable>
+   <Pressable disabled={!url} accessibilityRole="link" onPress={()=>url&&Linking.openURL(url).catch(()=>{})} hitSlop={8} style={{marginTop:12,alignSelf:'flex-start'}}><T serif style={{fontSize:14,fontStyle:'italic',color:'rgba(255,255,255,.9)'}}>Surah {v.ref}</T></Pressable>
   </View>
  </View>
 }
@@ -531,80 +587,164 @@ function HomeSection({title,action,onAction}){
   {action&&<Pressable accessibilityRole="button" onPress={onAction} hitSlop={8}><T style={{fontSize:14,fontWeight:'600',color:P.clay}}>{action}</T></Pressable>}
  </View>
 }
-/* The next lesson, always first under the prayer times. New people see their first lesson here from day one. */
-function NextLessonCard(){
- const{P,s,openLesson,openLearn}=useContext(Ctx),doneN=FLAT.filter(l=>lessonDone(l,s)).length,resume=s.resume&&findLesson(s.resume.id);
- const l=resume&&!lessonDone(resume,s)?resume:FLAT.find(x=>!lessonDone(x,s));
+/* ---------- Home cards ---------- */
+const Kicker=({children,right})=>{const{P}=useContext(Ctx);return<View style={{flexDirection:'row',alignItems:'center',justifyContent:'space-between',gap:10}}><T style={{flex:1,fontSize:11.5,fontWeight:'700',letterSpacing:1.1,color:P.clay}}>{children}</T>{right}</View>};
+const Quiet=({label,onPress})=>{const{P}=useContext(Ctx);return<Pressable accessibilityRole="button" onPress={()=>{haptic.tap();onPress()}} hitSlop={8} style={{minHeight:36,justifyContent:'center'}}><T style={{fontSize:14,fontWeight:'500',color:P.mut}}>{label}</T></Pressable>};
+const HomeBtn=({label,icon,solid,green,onPress})=>{const{P}=useContext(Ctx),fill=green?'#197A3E':solid?P.clay:P.soft,ink=green||solid?'#fff':P.ink;
+ return<Pressable accessibilityRole="button" onPress={()=>{haptic.tap();onPress()}} style={{flex:1,minHeight:48,borderRadius:24,paddingHorizontal:6,flexDirection:'row',alignItems:'center',justifyContent:'center',gap:8,backgroundColor:fill}}>{icon&&<Ionicons name={icon} size={16} color={ink}/>}<T keep numberOfLines={1} style={{fontSize:14,fontWeight:'600',color:ink}}>{label}</T></Pressable>};
+function LinkRows({rows}){
+ const{P}=useContext(Ctx);
+ return<HomeCard style={{paddingVertical:4}}>{rows.map(({icon,title,sub,go},i)=><Pressable key={title} accessibilityRole="button" accessibilityLabel={sub?`${title}. ${sub}`:title} onPress={()=>{haptic.tap();go()}} style={{flexDirection:'row',alignItems:'center',gap:14,minHeight:56,paddingVertical:13,borderTopWidth:i?StyleSheet.hairlineWidth*2:0,borderColor:P.line}}>
+  {icon&&<View style={{width:40,height:40,borderRadius:20,backgroundColor:P.soft,alignItems:'center',justifyContent:'center'}}><Ic n={icon} s={19} c={P.clay}/></View>}
+  <View style={{flex:1}}><T serif={!icon} style={{fontSize:icon?16:17,lineHeight:22,fontWeight:'600'}}>{title}</T>{sub&&<M style={{fontSize:13,lineHeight:18,marginTop:1}}>{sub}</M>}</View>
+  <Ic n="chevron-forward" s={17} c={P.mut}/>
+ </Pressable>)}</HomeCard>
+}
+/* Today's step: one lesson a day. It counts what has been learned, never what is left. */
+const learnedCount=s=>[...FLAT,...FIQH_FLAT,...RAM_FLAT].filter(l=>lessonDone(l,s)).length;
+const stepsFor=(path,ram)=>[...(ram?RAM_FLAT:[]),...(path.id==='growing'?[findLesson('dua'),findLesson('character'),...FIQH_FLAT,findLesson('halal')]:[]),...FLAT];
+function StepCard({path,ram}){
+ const{P,s,up,now,openLesson,openLearn}=useContext(Ctx),today=dayKey(new Date(now)),n=learnedCount(s),steps=stepsFor(path,ram);
+ const saved=s.resume&&findLesson(s.resume.id),mid=saved&&!lessonDone(saved,s),l=mid?saved:steps.find(x=>!lessonDone(x,s));
  if(!l)return null;
- const mid=l===resume,kicker=mid?'PICK UP WHERE YOU LEFT OFF':doneN?`UP NEXT · ${doneN} OF ${FLAT.length} DONE`:'START YOUR FIRST LESSON';
- return<HomeCard style={{marginTop:14,padding:14}} label={`${kicker}. ${l.title}. ${l.min} minutes`} onPress={()=>openLesson(l.id)}>
-  <View style={{flexDirection:'row',alignItems:'center',gap:14}}>
+ const things=`${n} ${n===1?'thing':'things'} learned so far`;
+ if(!mid&&s.stepDay===today&&s.stepMore!==today)return<HomeCard style={{marginTop:14,alignItems:'center',paddingVertical:22}}>
+  <View style={{width:46,height:46,borderRadius:23,backgroundColor:'#E3EFE4',alignItems:'center',justifyContent:'center'}}><Ic n="checkmark" s={24} c="#2F6B3A"/></View>
+  <T serif style={{fontSize:23,lineHeight:30,textAlign:'center',marginTop:12}}>That’s today’s step done. <T serif style={{fontSize:23,lineHeight:30,fontStyle:'italic',color:P.clay}}>Alhamdulillah.</T></T>
+  <M style={{fontSize:14,lineHeight:20,textAlign:'center',marginTop:6}}>{things}. Tomorrow: “{l.title}”</M>
+  <Quiet label="I’d like one more today" onPress={()=>up({stepMore:today})}/>
+ </HomeCard>;
+ if(!mid&&s.notToday===today)return<HomeCard style={{marginTop:14,paddingVertical:12}}><View style={{flexDirection:'row',alignItems:'center',gap:12}}><M style={{flex:1,fontSize:14,lineHeight:20}}>That’s fine. Your step will be here tomorrow.</M><Quiet label="Show it" onPress={()=>up({notToday:null})}/></View></HomeCard>;
+ const kicker=mid?'PICK UP WHERE YOU LEFT OFF':l.unit===RAMADAN?'YOUR RAMADAN STEP':n||path.id==='growing'?'YOUR STEP TODAY':'YOUR FIRST STEP';
+ return<HomeCard style={{marginTop:14}}>
+  <Kicker right={mid?null:<Quiet label="Not today" onPress={()=>up({notToday:today})}/>}>{kicker} · {l.min} MIN</Kicker>
+  <View style={{flexDirection:'row',alignItems:'center',gap:14,marginTop:mid?10:4}}>
    <View style={{width:50,height:50,borderRadius:16,backgroundColor:l.unit.color,alignItems:'center',justifyContent:'center'}}><Ionicons name={l.icon||l.unit.icon} size={23} color="#fff"/></View>
-   <View style={{flex:1,minWidth:0}}><T style={{fontSize:11,fontWeight:'700',letterSpacing:.9,color:P.clay}}>{kicker}</T><T style={{fontSize:17,lineHeight:22,fontWeight:'600',marginTop:2}} numberOfLines={2}>{rich(l.title)}</T><M style={{fontSize:13,marginTop:1}}>{l.min} min · {l.unit.title}</M></View>
-   <View style={{width:40,height:40,borderRadius:20,backgroundColor:P.clay,alignItems:'center',justifyContent:'center'}}><Ic n="play" s={16} c="#fff"/></View>
+   <View style={{flex:1,minWidth:0}}><T serif style={{fontSize:20,lineHeight:26}}>{rich(l.title)}</T><M style={{fontSize:13,lineHeight:18,marginTop:1}}>{path.id==='growing'?`From “${l.unit.title}”. Read or listen.`:'No rush, it’ll be here tomorrow too.'}</M></View>
   </View>
+  <View style={{flexDirection:'row',gap:10,marginTop:14}}>
+   <HomeBtn solid label={l.kind==='guide'?'Start':'Read'} onPress={()=>openLesson(l.id)}/>
+   {l.kind==='guide'?null:<HomeBtn icon="play" label="Listen" onPress={()=>openLesson(l.id,true)}/>}
+  </View>
+  {n>0&&<View style={{flexDirection:'row',alignItems:'center',gap:8,marginTop:12}}><Ic n="checkmark-circle" s={18} c="#2F6B3A"/><M style={{fontSize:14}}>{things}</M></View>}
  </HomeCard>
 }
+/* Something to read, for people who are exploring or supporting. */
+function ReadCard2({id}){
+ const{openArticle}=useContext(Ctx),a=articleById(id);
+ return<HomeCard style={{marginTop:14,padding:0,overflow:'hidden'}}>
+  <Image source={id==='loved-one'?IMG.community:IMG.soul} accessible={false} resizeMode="cover" style={{width:'100%',height:150}}/>
+  <View style={{padding:18}}><Kicker>SOMETHING TO READ · {a.mins} MIN</Kicker><T serif style={{fontSize:23,lineHeight:29,marginTop:6}}>{a.title}</T><M style={{fontSize:14,lineHeight:20,marginTop:3}}>{a.sub}.</M>
+   <View style={{flexDirection:'row',gap:10,marginTop:14}}><HomeBtn solid label="Read" onPress={()=>openArticle(id)}/><HomeBtn icon="play" label="Listen" onPress={()=>openArticle(id,true)}/></View></View>
+ </HomeCard>
+}
+/* Prayer times as information only. */
+function PrayerStrip({line}){
+ const{P,s,now}=useContext(Ctx),TM=pst(s.loc,new Date(now)).T;
+ return<View style={{marginTop:22,borderRadius:22,padding:18,backgroundColor:'#F1E9DD'}}><T style={{fontSize:15,lineHeight:21}}>{line} {s.loc.name}:</T>
+  <View style={{flexDirection:'row',marginTop:12}}>{ORDER.map(n=><View key={n} style={{flex:1,alignItems:'center'}}><T style={{fontSize:16,fontWeight:'600',fontVariant:['tabular-nums']}}>{fmt(TM[n])}</T><T style={{fontSize:12,marginTop:2,color:'#6B5D55'}}>{n}</T></View>)}</View></View>
+}
+/* Four star medallions showing where someone is. */
+function PathStars({path}){
+ const{P,s,openLearn,setTab,openArticle,openLesson}=useContext(Ctx);
+ let items,at=0;
+ if(path.id==='growing')items=[['Duas',()=>setTab('devotions')],['Jumuʿah',()=>openArticle('first-jumuah')],['Character',()=>openLesson('character')],['Ramadan',()=>openLearn('watch')]].map(([l,go])=>({l,go}));
+ else{const cur=Math.max(0,COURSE.findIndex(u=>u.lessons.some(l=>!lessonDone(findLesson(l.id),s)))),from=Math.min(Math.max(0,cur-1),COURSE.length-4);at=cur-from;
+  items=COURSE.slice(from,from+4).map((u,i)=>({l:UNIT_SHORT[u.id],n:from+i+1,done:u.lessons.every(l=>lessonDone(findLesson(l.id),s)),go:()=>openLearn('path')}))}
+ return<><HomeSection title="Your path" action="See all" onAction={()=>openLearn('path')}/>
+  <HomeCard style={{paddingVertical:16,paddingHorizontal:8}}><View style={{position:'absolute',top:38,left:'16%',right:'16%',height:1,backgroundColor:P.line}}/><View style={{flexDirection:'row'}}>{items.map((x,i)=>{const on=path.id!=='growing'&&i===at,c=on||x.done?P.clay:'#8A7C73';return<Pressable key={x.l} accessibilityRole="button" accessibilityLabel={`${x.l}${x.done?', done':on?', you are here':''}`} onPress={()=>{haptic.tap();x.go()}} style={{flex:1,alignItems:'center'}}>
+   <View style={{width:46,height:46,alignItems:'center',justifyContent:'center',backgroundColor:'#fff'}}><View style={{position:'absolute'}}><Star8 size={44} color={c} opacity={on||x.done?1:.18}/></View>{x.done?<Ionicons name="checkmark" size={18} color="#fff"/>:<T serif keep style={{fontSize:16,lineHeight:21,fontWeight:'600',color:on?'#fff':P.ink}}>{x.n||i+1}</T>}</View>
+   <T style={{fontSize:13,marginTop:6,fontWeight:on?'700':'500',color:on?P.ink:P.mut}}>{x.l}</T></Pressable>})}</View></HomeCard></>
+}
+/* A person to talk to. */
+function TalkCard({path}){
+ const{P}=useContext(Ctx),two=SECOND[path.second],wa=x=>Linking.openURL(waLink(x)).catch(()=>{}),hello=practises(path)?'As-salamu alaykum, I’d like to talk to someone at R2R.':'Hello, I have a question and I’d like to talk to someone at R2R.';
+ return<HomeCard style={{marginTop:34,padding:0,overflow:'hidden'}}>
+  {path.id!=='supporting'&&<Photo2 src={IMG.community} h={130} style={{borderRadius:0}} label="Reverts sharing a meal together"/>}
+  <View style={{padding:18}}><T serif style={{fontSize:16,lineHeight:22,fontStyle:'italic',color:P.clay}}>{path.talk[0]}</T><T serif style={{fontSize:22,lineHeight:28}}>Talk to someone at R2R</T><M style={{fontSize:14,lineHeight:20,marginTop:5}}>{path.talk[1]}</M>
+   <View style={{flexDirection:'row',gap:10,marginTop:14}}><HomeBtn green icon="logo-whatsapp" label="WhatsApp" onPress={()=>wa(hello)}/><HomeBtn label={two.label} onPress={()=>wa(two.text)}/></View>
+   <View style={{flexDirection:'row',gap:18,marginTop:10}}><Quiet label={`Call ${R2R_INFO.phone}`} onPress={()=>Linking.openURL(R2R_INFO.tel).catch(()=>{})}/><Quiet label="Email us" onPress={()=>Linking.openURL(`mailto:${R2R_INFO.email}`).catch(()=>{})}/></View></View>
+ </HomeCard>
+}
+function EventCard({path}){
+ const{P,now}=useContext(Ctx),e=COMMUNITY.socials,d=nextEvent(e,now);
+ return<><HomeSection title={path.eventTitle} action="All" onAction={()=>Linking.openURL(R2R_INFO.site).catch(()=>{})}/>
+  <HomeCard style={{padding:0,overflow:'hidden',flexDirection:'row'}}><View style={{width:74,paddingVertical:14,backgroundColor:P.clay,alignItems:'center'}}><T style={{fontSize:12,fontWeight:'700',letterSpacing:1,color:'#fff'}}>{d.toLocaleDateString('en-GB',{weekday:'short'}).toUpperCase()}</T><T serif style={{fontSize:26,lineHeight:32,color:'#fff'}}>{d.getDate()}</T><T style={{fontSize:12,fontWeight:'700',letterSpacing:1,color:'#fff'}}>{d.toLocaleDateString('en-GB',{month:'short'}).toUpperCase()}</T></View>
+   <View style={{flex:1,padding:16,justifyContent:'center'}}><T serif style={{fontSize:19,lineHeight:24}}>{e.title}</T><M style={{fontSize:13,lineHeight:19,marginTop:2}}>{path.event} · {e.time} · {e.cost}</M></View></HomeCard></>
+}
+/* Ramadan and Friday extras. */
+function DayCards({mood,openSurah,openDua}){
+ const{P,openLesson,openArticle}=useContext(Ctx),{phase,friday,ram}=mood;
+ if(phase==='suhoor')return<>{[['YOUR INTENTION','It’s in your heart.','Waking up for suhoor already shows you mean to fast. You don’t need special words.'],['A GENTLE TIP',null,'Water, dates, and something slow like oats or eggs will help you through the day.']].map(([k,h,b])=><HomeCard key={k} style={{marginTop:14}}><Kicker>{k}</Kicker>{h&&<T serif style={{fontSize:20,lineHeight:26,marginTop:6}}>{h}</T>}<T style={{fontSize:15,lineHeight:22,marginTop:5}}>{b}</T></HomeCard>)}</>;
+ if(phase==='iftar')return<HomeCard style={{marginTop:14}}><Kicker>A DUA FOR BREAKING THE FAST</Kicker>
+  <T style={{fontFamily:ARABIC_FONT,fontSize:25,lineHeight:48,textAlign:'right',writingDirection:'rtl',marginTop:8}}>{IFTAR_DUA.ar}</T><T serif style={{fontSize:16,lineHeight:24,fontStyle:'italic',marginTop:6}}>{IFTAR_DUA.tr}</T><M style={{fontSize:15,lineHeight:22,marginTop:6}}>{IFTAR_DUA.en}</M>
+  <View style={{flexDirection:'row',marginTop:14}}><HomeBtn solid icon="play" label="Listen slowly" onPress={()=>openDua(IFTAR_DUA)}/></View></HomeCard>;
+ if(friday)return<><HomeSection title="Friday, gently"/><M style={{fontSize:14,lineHeight:20,marginTop:-8,marginBottom:12}}>Small things many Muslims do today. Pick one, or none.</M>
+  <LinkRows rows={[{icon:'book-outline',title:'Read or listen to Al-Kahf',sub:'Surah 18 · in parts, or all at once',go:()=>openSurah(18)},{icon:'heart-outline',title:'Send blessings on the Prophet',sub:'A short salawat, with audio',go:()=>openDua({id:'salawat',title:'Blessings on the Prophet ﷺ',src:'Sahih al-Bukhari 3370',...SALAWAT})},{icon:'footsteps-outline',title:'First time going?',sub:'What happens at Jumuʿah, in 3 minutes',go:()=>openArticle('first-jumuah')}]}/></>;
+ return null;
+}
+function MabrookCard(){
+ const{P,s,setSheet}=useContext(Ctx);
+ if(!s.mabrook||Date.now()-s.mabrook>7*864e5)return null;
+ return<HomeCard style={{marginTop:14}}><View style={{flexDirection:'row',alignItems:'center',gap:12}}><Star8 size={34} color={P.clay}/><T serif style={{flex:1,fontSize:20,lineHeight:26}}>You don’t have to learn everything at once.</T></View>
+  <M style={{fontSize:15,lineHeight:22,marginTop:8}}>We’ll go one small step at a time, and someone at R2R can walk with you.</M>
+  <View style={{flexDirection:'row',gap:10,marginTop:14}}><HomeBtn solid label="Request a mentor" onPress={()=>Linking.openURL(waLink(SECOND.mentor.text)).catch(()=>{})}/>{!s.order&&<HomeBtn label="Welcome pack" onPress={()=>setSheet('order')}/>}</View></HomeCard>
+}
 function HomeR2R(){
- const{P,s,now,setSheet,openLearn,openShelf,openLesson,openGuide,openArticle,setTab}=useContext(Ctx),d=new Date(now);
- const ref=reflectionFor(d),url=SRC_URL(ref.src),hj=hijri(d),routine=routineForNow(d),[sheet,setLocalSheet]=useState(null),[story,setStory]=useState(null);
- const h=d.getHours(),part=h<5?'night':h<12?'morning':h<17?'afternoon':'evening';
- const Tile=({bg,icon,t,line,go})=><Pressable accessibilityRole="button" accessibilityLabel={`${t}. ${line}`} onPress={()=>{haptic.tap();go()}} style={{flex:1}}>
-  <View style={[{minHeight:156,borderRadius:22,padding:16,backgroundColor:bg,justifyContent:'space-between'}]}>
-   <View style={{flexDirection:'row',justifyContent:'space-between',alignItems:'flex-start'}}>
-    <View style={{width:40,height:40,borderRadius:20,backgroundColor:'rgba(255,255,255,.75)',alignItems:'center',justifyContent:'center'}}><Ic n={icon} s={19} c={P.clay}/></View>
-    <Ic n="arrow-forward" s={17} c="rgba(52,44,39,.45)"/>
-   </View>
-   <View><T serif style={{fontSize:20,lineHeight:25}}>{t}</T><T style={{fontSize:13,lineHeight:18,marginTop:3,color:'rgba(52,44,39,.68)'}}>{line}</T></View>
-  </View>
- </Pressable>;
- const Contact=({icon,label,go})=><Pressable accessibilityRole="button" accessibilityLabel={label} onPress={go} style={{flex:1,alignItems:'center',gap:6,paddingVertical:12,borderRadius:16,backgroundColor:P.soft}}><Ic n={icon} s={19} c={P.clay}/><T style={{fontSize:12,fontWeight:'600'}}>{label}</T></Pressable>;
+ const{P,s,now,setSheet,openLearn,openShelf,openGuide,openArticle,openLesson}=useContext(Ctx),path=pathOf(s),mood=dayMood(s,now),{d,ram,phase}=mood;
+ const routine=routineForNow(d),[sheet,setLocalSheet]=useState(null),[surah,setSurah]=useState(null),[q,setQ]=useState(null),[helpOpen,setHelpOpen]=useState(false);
+ const h=d.getHours(),ask=id=>()=>setQ(findStarter('starter-'+id)),muslim=practises(path),openDua=x=>setLocalSheet({kind:'one',item:x});
  return<View style={{marginHorizontal:2}}>
-  <PrayerHero/>
-  <NextLessonCard/>
-
-  <Rail title="Start here" onMore={()=>openLearn('path')}>
-   <RailCard img={IMG.path} title="New to Islam" meta={`Path · ${FLAT.length} short lessons`} onPress={()=>openLearn('path')}/>
-   <RailCard img={IMG.soul} title="Soul searching" meta="Big questions, honest answers" onPress={()=>openShelf('soul')}/>
-   <RailCard img={IMG.wudu} title="How to make wudu" meta="8 steps · 3 min" onPress={()=>openGuide('wudhu')}/>
-   <RailCard img={IMG.worship} title="How to pray" meta="Step by step, each prayer" onPress={()=>openGuide('salah')}/>
-  </Rail>
-
-
-  <HomeSection title={`This ${part}`}/>
-  <ReflectionCard/>
-  {routine&&<HomeCard style={{marginTop:12,paddingVertical:16}} label={`${routine.title}. ${routine.duas.length} duas`} onPress={()=>setLocalSheet({kind:'routine',item:routine})}>
-   <View style={{flexDirection:'row',alignItems:'center',gap:14}}>
-    <View style={{width:44,height:44,borderRadius:22,backgroundColor:'#F4EDD6',alignItems:'center',justifyContent:'center'}}><Ic n={h>=5&&h<17?'sunny-outline':'moon-outline'} s={20} c="#9C7A3A"/></View>
-    <View style={{flex:1}}><T style={{fontSize:16,fontWeight:'600'}}>{routine.title}</T><M style={{fontSize:13,marginTop:1}}>{routine.duas.length} duas · {routine.sub}</M></View>
-    <Ic n="chevron-forward" s={17} c={P.mut}/>
-   </View>
-  </HomeCard>}
-
-  <HomeSection title="You’re not on your own"/>
-  <HomeCard style={{padding:0,overflow:'hidden'}}>
-   <Photo2 src={IMG.community} h={150} style={{borderRadius:0}} label="Reverts sharing a meal together"/>
-   <View style={{padding:18}}>
-    <T style={{fontSize:16,fontWeight:'600'}}>{R2R_INFO.name}</T>
-    <M style={{fontSize:14,lineHeight:20,marginTop:3}}>Supporting reverts since 1997, with classes, events and someone to talk to.</M>
-    <View style={{flexDirection:'row',gap:8,marginTop:14}}>
-     <Contact icon="globe-outline" label="Website" go={()=>Linking.openURL(R2R_INFO.site).catch(()=>{})}/>
-     <Contact icon="mail-outline" label="Email" go={()=>Linking.openURL(`mailto:${R2R_INFO.email}`).catch(()=>{})}/>
-     <Contact icon="call-outline" label="Call" go={()=>Linking.openURL(R2R_INFO.tel).catch(()=>{})}/>
+  {muslim?<PrayerHero path={path}/>:<QuietHero path={path}/>}
+  {muslim?<>
+   {path.id==='new'&&<MabrookCard/>}
+   {phase!=='fasting'&&!mood.friday&&<DayCards mood={mood} openSurah={setSurah} openDua={openDua}/>}
+   {phase!=='suhoor'&&phase!=='iftar'&&<StepCard path={path} ram={ram}/>}
+   {mood.friday&&!phase&&<DayCards mood={mood} openSurah={setSurah} openDua={openDua}/>}
+   {phase==='fasting'&&<View style={{marginTop:12}}><LinkRows rows={[{icon:'heart-outline',title:'Not fasting today? That’s okay.',sub:'Who doesn’t need to fast, and what to do',go:()=>openLesson('ram-excused')}]}/></View>}
+   {path.id==='growing'&&<View style={{marginTop:12}}><LinkRows rows={[{icon:'book-outline',title:'Continue the Qur’an',sub:s.lastSurah?`Surah ${SURAHS[s.lastSurah-1].name}`:'Start with Al-Fātiḥah',go:()=>setSurah(s.lastSurah||1)}]}/></View>}
+   {ram&&<><HomeSection title="Your first Ramadan"/><LinkRows rows={RAM_FLAT.map(l=>({icon:lessonDone(l,s)?'checkmark':l.icon,title:l.title,sub:l.sub,go:()=>openLesson(l.id)}))}/></>}
+   <PathStars path={path}/>
+   {path.id==='new'&&<Rail title="Start here" onMore={()=>openLearn('path')}>
+    <RailCard img={IMG.path} title="New to Islam" meta="A path of short lessons" onPress={()=>openLearn('path')}/>
+    <RailCard img={IMG.wudu} title="How to make wudu" meta="8 steps · 3 min" onPress={()=>openGuide('wudhu')}/>
+    <RailCard img={IMG.worship} title="How to pray" meta="Step by step, each prayer" onPress={()=>openGuide('salah')}/>
+    <RailCard img={IMG.soul} title="Soul searching" meta="Big questions, honest answers" onPress={()=>openShelf('soul')}/>
+   </Rail>}
+   <HomeSection title="Verse of the day"/>
+   <ReflectionCard/>
+   {routine&&<HomeCard style={{marginTop:12,paddingVertical:16}} label={`${routine.title}. ${routine.duas.length} duas`} onPress={()=>setLocalSheet({kind:'routine',item:routine})}>
+    <View style={{flexDirection:'row',alignItems:'center',gap:14}}>
+     <View style={{width:44,height:44,borderRadius:22,backgroundColor:'#F4EDD6',alignItems:'center',justifyContent:'center'}}><Ic n={h>=5&&h<17?'sunny-outline':'moon-outline'} s={20} c="#9C7A3A"/></View>
+     <View style={{flex:1}}><T style={{fontSize:16,fontWeight:'600'}}>{routine.title}</T><M style={{fontSize:13,marginTop:1}}>{routine.duas.length} duas · {routine.sub}</M></View>
+     <Ic n="chevron-forward" s={17} c={P.mut}/>
     </View>
-    <Pressable accessibilityRole="button" onPress={()=>!s.order&&setSheet('order')} style={{flexDirection:'row',alignItems:'center',gap:12,marginTop:14,paddingTop:14,borderTopWidth:StyleSheet.hairlineWidth*2,borderColor:P.line}}>
-     <Ic n="gift-outline" s={19} c={P.clay}/>
-     <View style={{flex:1}}><T style={{fontSize:15,fontWeight:'600'}}>{s.order?'Welcome pack requested':'Your free welcome pack'}</T><M style={{fontSize:13}}>A Qur’an, prayer mat and gentle guides</M></View>
-     {!s.order&&<Ic n="chevron-forward" s={17} c={P.mut}/>}
-    </Pressable>
-   </View>
-  </HomeCard>
-  <View style={{flexDirection:'row',justifyContent:'center',gap:12,marginTop:22}}>
-   {R2R_INFO.social.map(([ic,u])=><Pressable key={u} accessibilityRole="link" accessibilityLabel={ic.replace('logo-','')} onPress={()=>Linking.openURL(u).catch(()=>{})} style={{width:42,height:42,borderRadius:21,backgroundColor:'#FFFFFF',alignItems:'center',justifyContent:'center',...SOFT_SHADOW}}><Ic n={ic} s={17} c={P.ink}/></Pressable>)}
-  </View>
-  <M style={{fontSize:12,textAlign:'center',marginTop:14,marginBottom:84}}>{R2R_INFO.name} · {R2R_INFO.tagline}</M>
+   </HomeCard>}
+  </>:path.id==='exploring'?<>
+   <ReadCard2 id="believe"/>
+   <HomeSection title="Questions people often ask" action="All" onAction={()=>openLearn('questions')}/>
+   <LinkRows rows={[{title:'Do I have to change my name?',go:ask('name')},{title:'What is the Shahada?',go:ask('shahada')},{title:'How do I tell my family?',go:ask('tell')}]}/>
+   <Rail title="Big questions" onMore={()=>openShelf('soul')}>
+    <RailCard img={ARTICLE_IMG['why-here']} title="Why are we here?" meta="3 min read" onPress={()=>openArticle('why-here')}/>
+    <RailCard img={ARTICLE_IMG.signs} title="Is God real?" meta="4 min read" onPress={()=>openArticle('signs')}/>
+    <RailCard img={IMG.path} title="Who is Allah?" meta="4 min read" onPress={()=>openArticle('allah')}/>
+   </Rail>
+   <PrayerStrip line={path.strip}/>
+  </>:<>
+   <ReadCard2 id="loved-one"/>
+   <HomeSection title="Ways to help"/>
+   <LinkRows rows={[{icon:'cafe-outline',title:COMMUNITY.cafe.title,sub:COMMUNITY.cafe.line,go:()=>Linking.openURL(waLink('Hello, I’d like to know more about the Wellbeing Café.')).catch(()=>{})},{icon:'people-outline',title:'Come to an event together',sub:'Friday Socials · family and friends welcome',go:()=>Linking.openURL(waLink('Hello, I’d like to come to Friday Socials with someone I’m supporting.')).catch(()=>{})},{icon:'chatbubble-ellipses-outline',title:'Questions you can ask',sub:'Food, family occasions, Ramadan',go:()=>setHelpOpen(true)}]}/>
+   <PrayerStrip line={path.strip}/>
+  </>}
+  <TalkCard path={path}/>
+  <EventCard path={path}/>
+  {path.id==='new'&&<View style={{marginTop:12}}><LinkRows rows={[{icon:'gift-outline',title:s.order?'Welcome pack: message ready':'Your free welcome pack',sub:s.order?'Tap to open the message again':`Qur’an, prayer mat and guides · ${COMMUNITY.postage} postage`,go:()=>setSheet('order')}]}/></View>}
+  <View style={{alignItems:'center',marginTop:30,marginBottom:84}}><R2RLogo h={32}/><M style={{fontSize:13,textAlign:'center',marginTop:10}}>Made with care in {COMMUNITY.place} · Charity {COMMUNITY.charity}</M>
+   <View style={{flexDirection:'row',gap:12,marginTop:14}}>{R2R_INFO.social.map(([ic,u])=><Pressable key={u} accessibilityRole="link" accessibilityLabel={ic.replace('logo-','')} onPress={()=>Linking.openURL(u).catch(()=>{})} style={{width:42,height:42,borderRadius:21,backgroundColor:'#FFFFFF',alignItems:'center',justifyContent:'center',...SOFT_SHADOW}}><Ic n={ic} s={17} c={P.ink}/></Pressable>)}</View></View>
   <DuaSheet open={sheet} close={()=>setLocalSheet(null)}/>
-  <StoryViewer story={story} close={()=>setStory(null)}/>
+  <SurahReader n={surah} close={()=>setSurah(null)}/>
+  <QuestionDetailSheet open={!!q} close={()=>setQ(null)} detail={q}/>
+  <Sheet open={helpOpen} onClose={()=>setHelpOpen(false)}><T serif style={{fontSize:24}}>Questions you can ask</T><LinkRows rows={STARTER_QUESTIONS.filter(x=>x.category==='Supporting').map(x=>({title:x.question,go:()=>{setHelpOpen(false);setTimeout(()=>setQ(x),300)}}))}/></Sheet>
  </View>
 }
 function QiblaSheet({open,close}){return<Sheet open={open} onClose={close}><Qibla/><View style={{height:12}}/></Sheet>}
@@ -612,7 +752,7 @@ function QiblaSheet({open,close}){return<Sheet open={open} onClose={close}><Qibl
 /* ---------- Worship (Dec 23 v2): calm and decluttered, same language as Home ---------- */
 const PRAYER_MIST={Fajr:'dawn',Dhuhr:'day',Asr:'afternoon',Maghrib:'dusk',Isha:'night'};
 function Worship(){
- const{P,s,up,now,openGuide,setQiblaOpen,locate}=useContext(Ctx),d=new Date(now),st=pst(s.loc,d),{cur,next,T:TM}=st,on=(cur||next).n,dk=dkey(d),q=Math.round(qibla(s.loc));
+ const{P,s,up,now,setSheet,openGuide,setQiblaOpen,locate}=useContext(Ctx),d=new Date(now),st=pst(s.loc,d),{cur,next,T:TM}=st,on=(cur||next).n,dk=dkey(d),q=Math.round(qibla(s.loc));
  const prayedN=ORDER.filter(n=>s.prayed[dk+n]).length;
  const Row=({n,i})=>{const passed=TM[n]<=d,done=!!s.prayed[dk+n],isNext=n===next.n,mist=MIST[PRAYER_MIST[n]];
   return<View style={{flexDirection:'row',alignItems:'center',gap:14,paddingVertical:14,borderTopWidth:i?StyleSheet.hairlineWidth*2:0,borderColor:P.line}}>
@@ -659,7 +799,7 @@ function Worship(){
    <View style={{flexDirection:'row',alignItems:'center',gap:14,paddingVertical:14,borderTopWidth:StyleSheet.hairlineWidth*2,borderColor:P.line}}>
     <View style={{width:40,height:40,borderRadius:20,backgroundColor:P.soft,alignItems:'center',justifyContent:'center'}}><Ic n="notifications-outline" s={19} c={P.clay}/></View>
     <View style={{flex:1}}><T style={{fontSize:16,fontWeight:'600'}}>Prayer reminders</T><M style={{fontSize:13}}>A gentle alert at each prayer time</M></View>
-    <Switch value={!!s.rem} onValueChange={v=>{haptic.select();up({rem:v})}} trackColor={{true:P.clay,false:P.line}}/>
+    <Switch accessibilityLabel="Prayer reminders" value={!!s.rem} onValueChange={v=>{haptic.select();v?setSheet('reminders'):up({rem:false})}} trackColor={{true:P.clay,false:P.line}}/>
    </View>
   </HomeCard>
   <M style={{fontSize:12,lineHeight:18,textAlign:'center',marginTop:18,marginBottom:20,paddingHorizontal:20}}>Times are calculated for {s.loc.name}. Your local mosque’s timetable may differ by a few minutes.</M>
@@ -796,12 +936,13 @@ function Library(){
 }
 
 /* Article reader: photo (or paper colour) up top, then readable type. Quotes link to their source. Listen reads it aloud. */
-function ArticleView({id,close}){
+function ArticleView({id,auto,close}){
  const{P}=useContext(Ctx),ins=useSafeAreaInsets(),[talk,setTalk]=useState(false),a=id&&articleById(id),img=id&&ARTICLE_IMG[id];
  useEffect(()=>{setTalk(false);return()=>{Speech.stop()}},[id]);
- if(!a)return null;
- const text=[a.title,...a.body.map(b=>[b.h,b.p,b.q&&`${b.q} ${b.src}`,...(b.list||[])].filter(Boolean).join('. '))].join('. ').replace(/ﷺ/g,'peace be upon him');
+ const text=!a?'':[a.title,...a.body.map(b=>[b.h,b.p,b.q&&`${b.q} ${b.src}`,...(b.list||[])].filter(Boolean).join('. '))].join('. ').replace(/ﷺ/g,'peace be upon him');
  const listen=()=>{haptic.tap();if(talk){Speech.stop();setTalk(false);return}setTalk(true);Speech.speak(text,{language:'en-GB',rate:.95,onDone:()=>setTalk(false),onStopped:()=>setTalk(false),onError:()=>setTalk(false)})};
+ useEffect(()=>{if(!auto||!id)return;const x=setTimeout(listen,450);return()=>clearTimeout(x)},[id,auto]);
+ if(!a)return null;
  const shut=()=>{Speech.stop();close()};
  const btn={height:40,borderRadius:20,alignItems:'center',justifyContent:'center',backgroundColor:P.isDark?'rgba(29,24,22,.7)':'rgba(255,255,255,.92)'};
  return<Modal visible animationType="slide" onRequestClose={shut}>
@@ -818,6 +959,7 @@ function ArticleView({id,close}){
       {b.h?<T serif style={{fontSize:22,lineHeight:28,marginBottom:8}}>{b.h}</T>:null}
       {b.p?<T style={{fontSize:17,lineHeight:28}}>{rich(b.p)}</T>:null}
       {b.list?<View style={{gap:12,marginTop:b.p?12:0}}>{b.list.map((li,k)=><View key={k} style={{flexDirection:'row',gap:14}}><T style={{fontSize:13,fontWeight:'700',color:P.clay,marginTop:4,width:18}}>{k+1}</T><T style={{flex:1,fontSize:17,lineHeight:27}}>{rich(li)}</T></View>)}</View>:null}
+      {b.wa?<View style={{flexDirection:'row',marginTop:14}}><HomeBtn green icon="logo-whatsapp" label="Ask R2R" onPress={()=>Linking.openURL(waLink(b.wa)).catch(()=>{})}/></View>:null}
       {b.q?<View style={{paddingVertical:8,paddingLeft:18,borderLeftWidth:2,borderColor:P.clay}}>
        <T serif style={{fontSize:21,lineHeight:31,fontStyle:'italic'}}>“{rich(b.q)}”</T>
        <Pressable disabled={!url} accessibilityRole="link" onPress={()=>url&&Linking.openURL(url).catch(()=>{})} hitSlop={8} style={{marginTop:10,alignSelf:'flex-start'}}><T style={{fontSize:13,fontWeight:'600',color:P.clay}}>{b.src}{url?'  ↗':''}</T></Pressable>
@@ -1045,30 +1187,38 @@ function SurahReader({n,close}){
 export default function Root(){const[fontsReady]=useFonts({Amiri_400Regular,Amiri_700Bold,Lora_400Regular,Lora_500Medium,Lora_600SemiBold,Lora_700Bold,Lora_400Regular_Italic,Lora_500Medium_Italic,Inter_200ExtraLight,Inter_300Light,Inter_400Regular,Inter_500Medium,Inter_600SemiBold,Inter_700Bold,Inter_800ExtraBold});if(!fontsReady)return null;return<SafeAreaProvider><ReducedMotionConfig mode={ReduceMotion.System}/><App/></SafeAreaProvider>}
 function App(){
  const sys=useColorScheme(),ins=useSafeAreaInsets(),sy=useSharedValue(0),onScroll=useAnimatedScrollHandler(e=>{sy.value=e.contentOffset.y});
- const{height:winH}=useWindowDimensions(),[onboard,setOnboard]=useState(false),[s,set]=useState(null),[tab,setTab]=useState('home'),[now,setNow]=useState(Date.now()),[guide,setGuide]=useState(null),[sheet,setSheet]=useState(null),[questionForm,setQuestionForm]=useState(false),[learnView,setLearnView]=useState('path'),[celebrate,setCelebrate]=useState(null),[lessonId,setLessonId]=useState(null),[article,setArticle]=useState(null),[shelf,setShelf]=useState(null),[qiblaOpen,setQiblaOpen]=useState(false);
+ const{height:winH}=useWindowDimensions(),[onboard,setOnboard]=useState(false),[s,set]=useState(null),[tab,setTab]=useState('home'),[now,setNow]=useState(Date.now()),[guide,setGuide]=useState(null),[sheet,setSheet]=useState(null),[questionForm,setQuestionForm]=useState(false),[learnView,setLearnView]=useState('path'),[celebrate,setCelebrate]=useState(null),[lessonId,setLessonId]=useState(null),[article,setArticle]=useState(null),[shelf,setShelf]=useState(null),[qiblaOpen,setQiblaOpen]=useState(false),[space,setSpace]=useState(false),[talk,setTalk]=useState(false),[scene,setScene]=useState(null);
  useEffect(()=>{sy.value=0},[tab,learnView]);
  const mode='light',dark=mode==='dark',P=makeP(tab,mode),navMuted=P.isDark?'#C9C1B8':P.mut;
- useEffect(()=>{AsyncStorage.getItem('st').then(v=>{const n={...DEF,...(v?JSON.parse(v):{})};set(n);AsyncStorage.setItem('st',JSON.stringify(n));if(!n.onboarded&&!n.name)setOnboard(true)})},[]);
+ useEffect(()=>{AsyncStorage.getItem('st').then(v=>{const n={...DEF,...(v?JSON.parse(v):{})};if(n.useGps==null)n.useGps=!!(v&&n.loc.name!=='London');set(n);AsyncStorage.setItem('st',JSON.stringify(n));if(!n.onboarded&&!n.name)setOnboard(true)})},[]);
  const up=useCallback(p=>set(o=>{const n={...o,...(typeof p==='function'?p(o):p)};AsyncStorage.setItem('st',JSON.stringify(n));return n}),[]);
  useEffect(()=>{const t=setInterval(()=>setNow(Date.now()),15000);return()=>clearInterval(t)},[]);
  const locate=useCallback(async(manual)=>{try{
   const{status}=await Location.requestForegroundPermissionsAsync();if(status!=='granted'){manual&&alert('Allow location access to get accurate prayer times and qibla.');return}
   const p=await Location.getCurrentPositionAsync({accuracy:Location.Accuracy.Balanced});let name='Your location';
   try{const[a]=await Location.reverseGeocodeAsync(p.coords);name=a?.city||a?.subregion||a?.region||name}catch(e){}
-  up({loc:{lat:p.coords.latitude,lng:p.coords.longitude,name}})}catch(e){manual&&alert('Couldn’t get your location.')}},[up]);
- useEffect(()=>{locate(false)},[locate]);
- useEffect(()=>{if(!s)return;(async()=>{try{await Notifications.cancelAllScheduledNotificationsAsync();if(!s.rem)return;
+  up({useGps:true,loc:{lat:p.coords.latitude,lng:p.coords.longitude,name}})}catch(e){manual&&alert('Couldn’t get your location.')}},[up]);
+ /* Location is only used once someone has chosen it. */
+ useEffect(()=>{if(s&&s.useGps)locate(false)},[!!s&&!!s.useGps]);
+ useEffect(()=>{if(!s||Platform.OS==='web')return;(async()=>{try{await Notifications.cancelAllScheduledNotificationsAsync();if(!s.rem)return;
   const r=await Notifications.requestPermissionsAsync();if(r.status!=='granted'){up({rem:false});return}
-  if(Platform.OS==='android')await Notifications.setNotificationChannelAsync('default',{name:'Adhan reminders',importance:Notifications.AndroidImportance.HIGH});
-  for(let i=0;i<4;i++){const t=times(new Date(Date.now()+i*864e5),s.loc.lat,s.loc.lng);for(const p of ORDER)if(t[p]>new Date())await Notifications.scheduleNotificationAsync({content:{title:`${p} time`,body:`It’s time for ${p} prayer.`},trigger:{type:Notifications.SchedulableTriggerInputTypes.DATE,date:t[p]}})}}catch(e){}})()},[s&&s.rem,s&&Math.round(s.loc.lat*10),s&&Math.round(s.loc.lng*10)]);
+  const silent=s.remSound==='silent',which=s.remWhich||ORDER,ch=silent?'prayer-silent':'prayer-chime';
+  if(Platform.OS==='android')await Notifications.setNotificationChannelAsync(ch,{name:silent?'Prayer reminders, silent':'Prayer reminders',importance:silent?Notifications.AndroidImportance.LOW:Notifications.AndroidImportance.HIGH,...(silent?{sound:null}:{})});
+  const add=(date,title,body,data)=>date>new Date()&&Notifications.scheduleNotificationAsync({content:{title,body,data,sound:!silent},trigger:{type:Notifications.SchedulableTriggerInputTypes.DATE,date,channelId:ch}});
+  for(let i=0;i<4;i++){const day=new Date(Date.now()+i*864e5),t=times(day,s.loc.lat,s.loc.lng),ram=ramadanDay(day);
+   for(const p of ORDER){if(!which.includes(p))continue;const k=ORDER.indexOf(p),end=p==='Fajr'?`until sunrise at ${fmt(t.Sunrise)}`:p==='Isha'?'tonight, best before midnight':`until ${ORDER[k+1]} at ${fmt(t[ORDER[k+1]])}`;
+    await add(t[p],ram&&p==='Maghrib'?'It’s iftar time':`It’s time for ${p}`,ram&&p==='Maghrib'?'Break your fast, then pray Maghrib.':`You can pray ${end}. Tap to pray with the guide.`,{pn:p})}
+   if(ram&&s.remSuhoor)await add(new Date(+t.Fajr-45*6e4),'Time for suhoor',`You can eat until ${fmt(t.Fajr)}.`,{})}}catch(e){}})()},[s&&s.rem,s&&s.remSound,s&&(s.remWhich||[]).join(),s&&s.remSuhoor,s&&Math.round(s.loc.lat*10),s&&Math.round(s.loc.lng*10)]);
+ /* Tapping a reminder opens the guide for that prayer. */
+ useEffect(()=>{if(Platform.OS==='web')return;const sub=Notifications.addNotificationResponseReceivedListener(r=>{const pn=r.notification.request.content.data?.pn;if(pn)setGuide({id:'salah',pn,i:0})});return()=>sub.remove()},[]);
  if(!s)return null;
  setPace(s.arPace);
- const c={P,s,up,now,locate,setTab,openArticle:setArticle,openShelf:setShelf,setQiblaOpen,openGuide:(id,pn,i=0)=>setGuide({id,pn,i}),setSheet,learnView,setLearnView,openLearn:v=>{setLearnView(v);setTab('learn')},openLesson:id=>{const l=findLesson(id);if(!l)return;if(l.kind==='guide'){const st=pst(s.loc,new Date(now)),steps=(G[l.guide]||{steps:[]}).steps.length,at=s.done.includes(l.guide)?0:Math.min(s.prog[l.guide]||0,Math.max(steps-1,0));setGuide({id:l.guide,pn:(st.cur||st.next).n,i:at})}else setLessonId(id)}};
- const gs=d=>{const g=G[guide.id],n=guide.i+d;if(n<0)return;if(n>=g.steps.length||d===Infinity){const first=!s.done.includes(guide.id);up(o=>({done:o.done.includes(guide.id)?o.done:[...o.done,guide.id],prog:{...o.prog,[guide.id]:g.steps.length},days:withToday(o.days)}));setGuide(null);const gl=FLAT.find(l=>l.guide===guide.id);if(first&&gl)setCelebrate({title:gl.title,color:gl.unit.color,edge:gl.unit.edge});return}
+ const nowV=scene||now,c={P,s,up,now:nowV,scene,setScene,locate,setTab,setSpace,askQuestion:()=>setQuestionForm(true),openArticle:(id,listen)=>{setTalk(listen===true);setArticle(id)},openShelf:setShelf,setQiblaOpen,openGuide:(id,pn,i=0)=>setGuide({id,pn,i}),setSheet,learnView,setLearnView,openLearn:v=>{setLearnView(v);setTab('learn')},openLesson:(id,listen)=>{const l=findLesson(id);if(!l)return;setTalk(listen===true);if(l.kind==='guide'){const st=pst(s.loc,new Date(now)),steps=(G[l.guide]||{steps:[]}).steps.length,at=s.done.includes(l.guide)?0:Math.min(s.prog[l.guide]||0,Math.max(steps-1,0));setGuide({id:l.guide,pn:(st.cur||st.next).n,i:at})}else setLessonId(id)}};
+ const gs=d=>{const g=G[guide.id],n=guide.i+d;if(n<0)return;if(n>=g.steps.length||d===Infinity){const first=!s.done.includes(guide.id);up(o=>({done:o.done.includes(guide.id)?o.done:[...o.done,guide.id],prog:{...o.prog,[guide.id]:g.steps.length},days:withToday(o.days),stepDay:dayKey(new Date(nowV)),stepMore:null}));setGuide(null);const gl=FLAT.find(l=>l.guide===guide.id);if(first&&gl)setCelebrate({title:gl.title,color:gl.unit.color,edge:gl.unit.edge});return}
   if(d>0)up(o=>({prog:{...o.prog,[guide.id]:Math.max(o.prog[guide.id]||0,guide.i+1)},days:withToday(o.days)}));setGuide({...guide,i:n})};
  const jumpGuide=index=>{if(!guide)return;up(o=>({prog:{...o.prog,[guide.id]:Math.max(o.prog[guide.id]||0,index)}}));setGuide({...guide,i:index})};
  const V={home:HomeR2R,worship:Worship,library:Library,devotions:Devotions,learn:Learn,quran:QuranTab,prayer:Worship}[tab]||HomeR2R;
- const tabs=[['home','Home'],['worship','Worship'],['library','Library'],['devotions','Devotions'],['quran','Quran']],navOn=tab==='learn'?'library':tab;const askOpen=tab==='learn'&&learnView==='questions';
+ const tabs=[['home','Today'],['worship','Worship'],['library','Library'],['devotions','Devotions'],['quran','Quran']],navOn=tab==='learn'?'library':tab;const askOpen=tab==='learn'&&learnView==='questions';
  return<Ctx.Provider value={c}><View style={{flex:1,backgroundColor:P.bg}}><StatusBar barStyle={dark?'light-content':'dark-content'}/>
   {P.flat?<Glow/>:<Backdrop tab={tab} sy={sy}/>}
   <A.ScrollView key={tab} onScroll={onScroll} scrollEventThrottle={16} contentContainerStyle={{paddingBottom:askOpen?170:110}} showsVerticalScrollIndicator={false}><View style={{width:'100%',maxWidth:600,alignSelf:'center',paddingHorizontal:18,paddingTop:P.flat?ins.top+14:ins.top+Math.round(Math.min(250,Math.max(150,winH*.3)))}}><GlassCtx.Provider value={P.isDark&&!P.flat}><V/></GlassCtx.Provider></View></A.ScrollView>
@@ -1080,10 +1230,11 @@ function App(){
   <Sheets sheet={sheet} close={()=>setSheet(null)}/>
   <QuestionForm open={questionForm} close={()=>setQuestionForm(false)}/>
   <Celebrate info={celebrate} close={()=>setCelebrate(null)}/>
+  <YourSpace open={space} close={()=>setSpace(false)}/>
   <Onboarding open={onboard} finish={()=>setOnboard(false)}/>
-  <LessonPlayer lessonId={lessonId} close={()=>setLessonId(null)}/>
-  <ShelfView id={shelf} close={()=>setShelf(null)} openArticle={setArticle}/>
-  <ArticleView id={article} close={()=>setArticle(null)}/>
+  <LessonPlayer lessonId={lessonId} auto={talk} close={()=>setLessonId(null)}/>
+  <ShelfView id={shelf} close={()=>setShelf(null)} openArticle={c.openArticle}/>
+  <ArticleView id={article} auto={talk} close={()=>setArticle(null)}/>
   <QiblaSheet open={qiblaOpen} close={()=>setQiblaOpen(false)}/>
  </View></Ctx.Provider>}
 
@@ -1293,7 +1444,8 @@ const withToday=days=>{const k=dayKey(new Date()),list=days||[];return list.incl
 const streakOf=(days,now)=>{const set=new Set(days||[]);const d=new Date(now);if(!set.has(dayKey(d)))d.setDate(d.getDate()-1);let n=0;while(set.has(dayKey(d))){n++;d.setDate(d.getDate()-1)}return n};
 const FLAT=COURSE.flatMap((u,ui)=>u.lessons.map((l,li)=>({...l,unit:u,ui,li})));
 const FIQH_FLAT=FIQH.lessons.map((l,li)=>({...l,unit:FIQH,ui:0,li}));
-const findLesson=id=>FLAT.find(l=>l.id===id)||FIQH_FLAT.find(l=>l.id===id);
+const RAM_FLAT=RAMADAN.lessons.map((l,li)=>({...l,unit:RAMADAN,ui:0,li}));
+const findLesson=id=>FLAT.find(l=>l.id===id)||FIQH_FLAT.find(l=>l.id===id)||RAM_FLAT.find(l=>l.id===id);
 const lessonDone=(l,s)=>l.kind==='guide'?s.done.includes(l.guide):!!(s.lessons||{})[l.id];
 const lessonOpen=(l,s)=>{const i=FLAT.indexOf(l);return i===0||lessonDone(l,s)||lessonDone(FLAT[i-1],s)};
 const tint=(hex,a)=>hex+Math.round(a*255).toString(16).padStart(2,'0');
@@ -1360,7 +1512,7 @@ function FiqhRow({l,first,done,onPress}){
  </Pressable>
 }
 function Watch(){
- const{P,s,up,openLesson}=useContext(Ctx),[open,setOpen]=useState(null),mine=s.fiqhFor||[];
+ const{P,s,up,now,openLesson}=useContext(Ctx),[open,setOpen]=useState(null),mine=s.fiqhFor||[];
  const toggle=id=>{haptic.select();up(o=>{const l=o.fiqhFor||[];return{fiqhFor:l.includes(id)?l.filter(x=>x!==id):[...l,id]}})};
  const forMe=FIQH_FLAT.filter(l=>l.for&&l.for.some(x=>mine.includes(x))),basics=FIQH_FLAT.filter(l=>!l.for),rest=FIQH_FLAT.filter(l=>l.for&&!forMe.includes(l));
  const done=FIQH_FLAT.filter(l=>lessonDone(l,s)).length;
@@ -1379,9 +1531,11 @@ function Watch(){
     {SITUATIONS.map(x=>{const on=mine.includes(x.id);return<Pressable key={x.id} accessibilityRole="checkbox" accessibilityState={{checked:on}} onPress={()=>toggle(x.id)} style={{flexDirection:'row',alignItems:'center',gap:7,minHeight:44,paddingHorizontal:14,borderRadius:99,borderWidth:1,borderColor:on?P.clay:P.line,backgroundColor:on?P.clay:'transparent'}}><Ionicons name={on?'checkmark':x.icon} size={16} color={on?'#fff':P.clay}/><T style={{fontSize:14,fontWeight:'600',color:on?'#fff':P.ink}}>{x.label}</T></Pressable>})}
    </View>
   </View>
+  {ramadanDay(now+30*864e5)||ramadanDay(now)?group('Your first Ramadan','One small thing at a time. Read in any order.',RAM_FLAT):null}
   {group('For you','Picked from what you chose above',forMe)}
   {group('The basics','Useful for everyone',basics)}
   {group(forMe.length?'Everything else':'For your situation','Open any lesson, any time',rest)}
+  {ramadanDay(now+30*864e5)||ramadanDay(now)?null:group('Your first Ramadan','One small thing at a time. Read in any order.',RAM_FLAT)}
   {shelves.map(sh=><View key={sh.id} style={{marginTop:28}}>
    <T serif style={{fontSize:22,lineHeight:28}}>Want to go further?</T><M style={{fontSize:13,marginTop:1,marginBottom:12}}>A longer course from a teacher</M>
    {sh.courses.map(c=>ready(c)?<CourseCard key={c.id} c={c} shelf={sh} onOpen={x=>setOpen({c:x,shelf:sh})}/>
@@ -1616,16 +1770,9 @@ function LearnPath(){
 }
 
 /* ---------- Onboarding: six calm steps ---------- */
-const JOURNEY=[
- ['new','I just took my shahada','Welcome. We’ll start with the first steps.'],
- ['year','Within the last year','Small, steady habits. No pressure.'],
- ['while','Coming back after a while','Pick up wherever feels right.'],
- ['exploring','Still exploring Islam','Take your time.'],
-];
-const GOALS=[['pray','Learn to pray','moon-outline'],['basics','The basics','sparkles-outline'],['quran','Read the Quran','book-outline'],['duas','Daily duas','hand-left-outline']];
-const OB_STEPS=['welcome','name','journey','goals','reminders','ready'];
+const OB_STEPS=['welcome','path','name','times'];
 /* Onboarding: white editorial pages, one photo on the welcome step, hairline choices. */
-function OptionCard({label,icon,detail,on,onPress,multi}){
+function OptionCard({label,icon,detail,on,onPress,multi,show}){
  const{P}=useContext(Ctx);
  return<Pressable accessibilityRole={multi?'checkbox':'radio'} accessibilityState={{checked:on}} onPress={onPress}
   style={{borderRadius:16,paddingVertical:17,paddingHorizontal:18,marginTop:10,backgroundColor:on?tint(P.clay,P.isDark?.16:.05):P.card,borderWidth:1,borderColor:on?P.clay:P.edge,transitionProperty:'backgroundColor, borderColor',transitionDuration:'180ms'}}>
@@ -1634,95 +1781,105 @@ function OptionCard({label,icon,detail,on,onPress,multi}){
    <T style={{flex:1,fontSize:16,fontWeight:'600',color:P.ink}}>{label}</T>
    <View style={{width:22,height:22,borderRadius:multi?7:11,borderWidth:on?0:1.5,borderColor:P.edge,backgroundColor:on?P.clay:'transparent',alignItems:'center',justifyContent:'center'}}>{on&&<Ic n="checkmark" s={14} c="#fff"/>}</View>
   </View>
-  {on&&detail&&<A.View style={enter(false,220,4)}><M style={{fontSize:14,lineHeight:20,marginTop:8,marginLeft:icon?33:0}}>{detail}</M></A.View>}
+  {(on||show)&&detail&&<A.View style={show?null:enter(false,220,4)}><M style={{fontSize:14,lineHeight:20,marginTop:show?2:8,marginLeft:icon?33:0}}>{detail}</M></A.View>}
  </Pressable>
 }
+/* Choose a city, or use the phone's location. */
+function CityPicker(){
+ const{P,s,up,locate}=useContext(Ctx),chip=(on)=>({minHeight:46,paddingHorizontal:18,borderRadius:23,flexDirection:'row',alignItems:'center',gap:7,borderWidth:1,borderColor:on?P.clay:P.edge,backgroundColor:on?P.clay:P.card});
+ return<View accessibilityRole="radiogroup" style={{flexDirection:'row',flexWrap:'wrap',gap:9}}>
+  {CITIES.map(c=>{const on=!s.useGps&&s.loc.name===c.name;return<Pressable key={c.name} accessibilityRole="radio" accessibilityState={{checked:on}} onPress={()=>{haptic.select();up({useGps:false,loc:c})}} style={chip(on)}><T keep style={{fontSize:15,fontWeight:'600',color:on?'#fff':P.ink}}>{c.name}</T></Pressable>})}
+  <Pressable accessibilityRole="radio" accessibilityState={{checked:!!s.useGps}} onPress={()=>{haptic.select();locate(true)}} style={chip(!!s.useGps)}><Ionicons name="location-outline" size={16} color={s.useGps?'#fff':P.clay}/><T keep style={{fontSize:15,fontWeight:'600',color:s.useGps?'#fff':P.ink}}>{s.useGps?s.loc.name:'Use my location'}</T></Pressable>
+ </View>
+}
 function Onboarding({open,finish}){
- const{P,s,up,locate,openLesson}=useContext(Ctx),ins=useSafeAreaInsets(),reduced=useReducedMotion(),{height:H}=useWindowDimensions();
- const[i,setI]=useState(0),[name,setName]=useState(s.name||''),[journey,setJourney]=useState(null),[goals,setGoals]=useState([]),[rem,setRem]=useState(!!s.rem),[ready,setReady]=useState(false);
- const step=OB_STEPS[i];
- useEffect(()=>{if(step!=='ready')return;setReady(false);const t=setTimeout(()=>{setReady(true);haptic.ok()},reduced?300:2100);return()=>clearTimeout(t)},[step]);
+ const{P,s,up}=useContext(Ctx),ins=useSafeAreaInsets(),reduced=useReducedMotion(),{height:H}=useWindowDimensions();
+ const[i,setI]=useState(0),[name,setName]=useState(s.name||''),[journey,setJourney]=useState(null),[rem,setRem]=useState(!!s.rem),step=OB_STEPS[i],last=i===OB_STEPS.length-1;
  if(!open)return null;
  const go=d=>{haptic.tap();setI(x=>Math.max(0,Math.min(OB_STEPS.length-1,x+d)))};
- const save=()=>up({name:name.trim()||s.name,journey,goals,rem,onboarded:true});
- const end=lesson=>{save();finish();if(lesson){const first=FLAT[0];if(first)setTimeout(()=>openLesson(first.id),250)}};
- const canNext=step==='journey'?!!journey:step==='goals'?goals.length>0:true;
- const focus=goals.map(g=>({pray:'prayer',basics:'the basics',quran:'the Quran',duas:'daily duas'})[g]).filter(Boolean);
- const mid=i>0&&i<OB_STEPS.length-1,total=OB_STEPS.length-2;
- const q=(t,sub)=><>{mid&&<Eyebrow2>{`STEP ${i} OF ${total}`}</Eyebrow2>}<T serif style={{fontSize:34,lineHeight:40,marginTop:mid?12:0}}>{t}</T>{sub&&<M style={{fontSize:16,lineHeight:23,marginTop:10}}>{sub}</M>}</>;
- const line={height:StyleSheet.hairlineWidth*2,backgroundColor:P.line};
+ /* Someone who skips the first question gets the gentlest Home, with nothing asked of them. */
+ const path=journey||'exploring',prays=path==='new'||path==='growing';
+ const end=keep=>{haptic.ok();up({name:name.trim()||s.name,journey:path,rem:!!(keep&&prays&&rem),onboarded:true});finish()};
+ const q=(a,b,sub)=><><Eyebrow2>{`STEP ${i} OF 3`}</Eyebrow2><T serif style={{fontSize:34,lineHeight:40,marginTop:12}}>{a} <T serif style={{fontSize:34,lineHeight:40,fontStyle:'italic',color:P.clay}}>{b}</T></T><M style={{fontSize:16,lineHeight:23,marginTop:10}}>{sub}</M></>;
  return<Modal visible animationType="fade" onRequestClose={()=>i?go(-1):null}>
   <View style={{flex:1,backgroundColor:P.bg}}>
    <View style={{flexDirection:'row',alignItems:'center',justifyContent:'space-between',paddingTop:ins.top+10,paddingHorizontal:14,minHeight:ins.top+58,width:'100%',maxWidth:560,alignSelf:'center'}}>
-    {i>0&&step!=='ready'?<Pressable accessibilityRole="button" accessibilityLabel="Back" onPress={()=>go(-1)} hitSlop={8} style={{width:44,height:44,alignItems:'center',justifyContent:'center'}}><Ic n="chevron-back" s={24} c={P.ink}/></Pressable>:<View style={{width:44}}/>}
-    {mid?<View style={{flexDirection:'row',gap:5,flex:1,maxWidth:180}}>{OB_STEPS.slice(1,-1).map((k,n)=><View key={k} style={{flex:1,height:3,borderRadius:2,backgroundColor:n+1<=i?P.clay:P.line,transitionProperty:'backgroundColor',transitionDuration:'240ms'}}/>)}</View>
-     :step==='welcome'?<R2RLogo h={30}/>:<View/>}
-    {mid?<Pressable accessibilityRole="button" onPress={()=>{haptic.tap();setI(OB_STEPS.length-1)}} hitSlop={8} style={{minWidth:44,height:44,alignItems:'flex-end',justifyContent:'center'}}><T style={{fontSize:15,fontWeight:'600',color:P.mut}}>Skip</T></Pressable>:<View style={{width:44}}/>}
+    {i>0?<Pressable accessibilityRole="button" accessibilityLabel="Back" onPress={()=>go(-1)} hitSlop={8} style={{width:44,height:44,alignItems:'center',justifyContent:'center'}}><Ic n="chevron-back" s={24} c={P.ink}/></Pressable>:<View style={{width:44}}/>}
+    {i>0?<View style={{flexDirection:'row',gap:5,flex:1,maxWidth:180}}>{[1,2,3].map(n=><View key={n} style={{flex:1,height:3,borderRadius:2,backgroundColor:n<=i?P.clay:P.line,transitionProperty:'backgroundColor',transitionDuration:'240ms'}}/>)}</View>:<R2RLogo h={30}/>}
+    <View style={{width:44}}/>
    </View>
-
-   <ScrollView key={step} contentContainerStyle={{flexGrow:1,width:'100%',maxWidth:520,alignSelf:'center',paddingHorizontal:24,paddingBottom:150,paddingTop:step==='welcome'?8:28}} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
+   <ScrollView key={step} contentContainerStyle={{flexGrow:1,width:'100%',maxWidth:520,alignSelf:'center',paddingHorizontal:24,paddingBottom:170,paddingTop:step==='welcome'?8:24}} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
     <A.View style={enter(reduced,360,14)}>
     {step==='welcome'&&<View>
-     <Photo2 src={IMG.path} h={Math.max(220,Math.min(380,Math.round(H*.42)))}/>
-     <Eyebrow2 style={{marginTop:28}}>WELCOME HOME</Eyebrow2>
-     <T serif style={{fontSize:38,lineHeight:44,marginTop:10}}>A gentle companion for your first steps.</T>
-     <M style={{fontSize:16,lineHeight:23,marginTop:12}}>Prayer, Quran and duas, at your own pace.</M>
+     <Photo2 src={IMG.path} h={Math.max(200,Math.min(340,Math.round(H*.36)))}/>
+     <Eyebrow2 style={{marginTop:26}}>{COMMUNITY.years.toUpperCase()}</Eyebrow2>
+     <T serif style={{fontSize:18,lineHeight:24,fontStyle:'italic',color:P.mut,marginTop:12}}>As-salamu alaykum.</T>
+     <T serif style={{fontSize:36,lineHeight:42,marginTop:4}}>Every journey begins with <T serif style={{fontSize:36,lineHeight:42,fontStyle:'italic',color:P.clay}}>one small step.</T></T>
+     <M style={{fontSize:16,lineHeight:23,marginTop:12}}>We’ll take it with you, one day at a time.</M>
     </View>}
-    {step==='name'&&<>{q('What should we call you?','You can change it any time.')}
-     <View style={{marginTop:28}}><Field P={P} value={name} onChangeText={setName} placeholder="Your first name" autoFocus={Platform.OS!=='web'} returnKeyType="next" onSubmitEditing={()=>go(1)} style={{backgroundColor:P.card,borderColor:P.edge,borderWidth:1,color:P.ink,fontSize:18,paddingVertical:16,paddingHorizontal:18,borderRadius:16}}/></View>
-     <M style={{fontSize:13,marginTop:12}}>Stays on this phone.</M></>}
-    {step==='journey'&&<>{q('Where are you on your journey?','There’s no wrong answer.')}
-     <View style={{marginTop:20}}>{JOURNEY.map(([k,l,d])=><OptionCard key={k} label={l} detail={d} on={journey===k} onPress={()=>{haptic.select();setJourney(k)}}/>)}</View></>}
-    {step==='goals'&&<>{q('What would help most?','Pick as many as you like.')}
-     <View style={{marginTop:20}}>{GOALS.map(([k,l,ic])=><OptionCard key={k} multi icon={ic} label={l} on={goals.includes(k)} onPress={()=>{haptic.select();setGoals(g=>g.includes(k)?g.filter(x=>x!==k):[...g,k])}}/>)}</View></>}
-    {step==='reminders'&&<>{q('Never miss a prayer','A gentle reminder at each prayer time.')}
-     <View style={{marginTop:28,borderRadius:18,padding:16,backgroundColor:P.soft,flexDirection:'row',gap:12,alignItems:'center'}}>
-      <View style={{width:40,height:40,borderRadius:12,backgroundColor:P.clay,alignItems:'center',justifyContent:'center'}}><Ic n="moon" s={19} c="#fff"/></View>
-      <View style={{flex:1}}><T style={{fontSize:14,fontWeight:'700'}}>Maghrib time</T><M style={{fontSize:13,marginTop:1}}>It’s time to pray.</M></View><M style={{fontSize:12}}>now</M>
-     </View>
-     <View style={{marginTop:22}}>
-      <View style={line}/>
-      <Pressable accessibilityRole="button" onPress={()=>{haptic.tap();locate(true)}} style={{flexDirection:'row',alignItems:'center',gap:14,paddingVertical:17}}>
-       <Ic n="location-outline" s={20} c={P.clay}/><View style={{flex:1}}><T style={{fontSize:16,fontWeight:'600'}}>{s.loc.name}</T><M style={{fontSize:13,marginTop:1}}>Use my location</M></View><Ic n="chevron-forward" s={17} c={P.mut}/>
-      </Pressable>
-      <View style={line}/>
-      <View style={{flexDirection:'row',alignItems:'center',gap:14,paddingVertical:15}}>
-       <Ic n="notifications-outline" s={20} c={P.clay}/><View style={{flex:1}}><T style={{fontSize:16,fontWeight:'600'}}>Prayer reminders</T><M style={{fontSize:13,marginTop:1}}>Five a day</M></View>
-       <Switch value={rem} onValueChange={v=>{haptic.select();setRem(v)}} trackColor={{true:P.clay,false:P.line}}/>
-      </View>
-      <View style={line}/>
-     </View></>}
-    {step==='ready'&&<View style={{paddingTop:H<700?0:40}}>
-     <View style={{alignSelf:'flex-start',marginBottom:18}}><Star8 size={26} color={P.clay}/></View>
-     {q(`You’re all set${name.trim()?`, ${name.trim()}`:''}.`,focus.length?`Starting with ${focus.join(', ').replace(/, ([^,]*)$/,' and $1')}.`:'Everything is here when you need it.')}
-     <View style={{marginTop:28}}>
-      <View style={line}/>
-      {[['shield-checkmark-outline','Private','Stays on this phone'],['moon-outline',`Prayer times for ${s.loc.name}`,rem?'Reminders on':'Reminders off'],['sparkles-outline','Your first lesson','The shahada · 4 min']].map(([ic,t,d],n)=>
-       <A.View key={t} style={enter(reduced,320,10,250+n*550)}>
-        <View style={{flexDirection:'row',alignItems:'center',gap:14,paddingVertical:16}}>
-         <View style={{width:38,height:38,borderRadius:19,backgroundColor:P.soft,alignItems:'center',justifyContent:'center'}}><Ic n={ic} s={18} c={P.clay}/></View>
-         <View style={{flex:1}}><T style={{fontSize:16,fontWeight:'600'}}>{t}</T><M style={{fontSize:13,marginTop:1}}>{d}</M></View>
-         <A.View style={{opacity:0,animationName:{from:{opacity:0,transform:[{scale:.9}]},to:{opacity:1,transform:[{scale:1}]}},animationDuration:'220ms',animationDelay:`${(reduced?0:550)+n*550}ms`,animationFillMode:'both',animationTimingFunction:EASE_OUT}}><Ic n="checkmark-circle" s={22} c={P.clay}/></A.View>
-        </View>
-        <View style={line}/>
-       </A.View>)}
-     </View>
-     <View style={{height:3,borderRadius:2,backgroundColor:P.line,marginTop:26,overflow:'hidden'}}><View style={{height:3,borderRadius:2,backgroundColor:P.clay,width:ready?'100%':'8%',transitionProperty:'width',transitionDuration:reduced?'200ms':'1900ms',transitionTimingFunction:EASE_IN_OUT}}/></View>
-    </View>}
+    {step==='path'&&<>{q('Where are you','on your path?','There’s no wrong answer. It helps us suggest where to start, and you can change it any time.')}
+     <View style={{marginTop:14}}>{PATHS.map(p=><OptionCard key={p.id} show icon={p.icon} label={p.label} detail={p.detail} on={journey===p.id} onPress={()=>{haptic.select();setJourney(p.id)}}/>)}</View></>}
+    {step==='name'&&<>{q('What should we','call you?','Optional. Some people use a new name, some keep their own. Both are completely fine.')}
+     <View style={{marginTop:24}}><T style={{fontSize:14,fontWeight:'600',marginBottom:8}}>Your name</T><Field P={P} accessibilityLabel="Your name" value={name} onChangeText={setName} maxLength={30} autoFocus={Platform.OS!=='web'} returnKeyType="next" onSubmitEditing={()=>go(1)} style={{backgroundColor:P.card,borderColor:P.edge,borderWidth:1,color:P.ink,fontSize:18,paddingVertical:16,paddingHorizontal:18,borderRadius:16}}/></View>
+     <View style={{flexDirection:'row',gap:12,marginTop:18,padding:16,borderRadius:18,backgroundColor:P.soft}}><Ic n="heart-outline" s={19} c={P.clay}/><T style={{flex:1,fontSize:14,lineHeight:21}}>Your answers stay on this phone. No account, no email, nothing shared unless you ask us to contact you.</T></View></>}
+    {step==='times'&&<>{q('Prayer times,','where you are.',prays?'So Today can show the right times for your city.':'Muslims pray at five times each day. We’ll show them for your city, just for interest.')}
+     <View style={{marginTop:22}}><CityPicker/></View>
+     {prays&&<View style={{marginTop:22,borderRadius:18,padding:16,backgroundColor:P.card,borderWidth:1,borderColor:P.edge,flexDirection:'row',alignItems:'center',gap:14}}><Ic n="notifications-outline" s={21} c={P.clay}/><View style={{flex:1}}><T style={{fontSize:16,fontWeight:'600'}}>Remind me when it’s time to pray</T><M style={{fontSize:13,marginTop:1}}>A gentle chime, not the full adhan</M></View><Switch accessibilityLabel="Remind me when it’s time to pray" value={rem} onValueChange={v=>{haptic.select();setRem(v)}} trackColor={{true:P.clay,false:P.line}}/></View>}
+     <M style={{fontSize:13,marginTop:14}}>You can change {prays?'both':'this'} later in Your space.</M></>}
     </A.View>
    </ScrollView>
-
-   <View style={{position:'absolute',left:0,right:0,bottom:0,paddingHorizontal:24,paddingTop:14,paddingBottom:ins.bottom+22,alignItems:'center',backgroundColor:P.bg}}>
-    <View style={{width:'100%',maxWidth:520}}>
-     {step==='ready'?<>
-      <Btn label="Start my first lesson" disabled={!ready} onPress={()=>end(true)}/>
-      <Pressable accessibilityRole="button" disabled={!ready} onPress={()=>end(false)} style={{minHeight:44,alignItems:'center',justifyContent:'center',marginTop:6,opacity:ready?1:.4}}><T style={{fontSize:15,fontWeight:'600',color:P.ink}}>Explore first</T></Pressable>
-     </>:<Btn label={step==='welcome'?'Let’s begin':'Continue'} disabled={!canNext} onPress={()=>go(1)}/>}
-     {step==='welcome'&&<M style={{fontSize:12,textAlign:'center',marginTop:12}}>Free and private. Made in London.</M>}
-    </View>
-   </View>
+   <View style={{position:'absolute',left:0,right:0,bottom:0,paddingHorizontal:24,paddingTop:12,paddingBottom:ins.bottom+14,alignItems:'center',backgroundColor:P.bg}}><View style={{width:'100%',maxWidth:520}}>
+    <Btn label={step==='welcome'?'Begin gently':last?'Take me in':'Continue'} disabled={step==='path'&&!journey} onPress={()=>last?end(true):go(1)}/>
+    {i>0&&<Pressable accessibilityRole="button" onPress={()=>{if(step==='path')setJourney(null);if(step==='name')setName('');last?end(false):go(1)}} style={{minHeight:44,alignItems:'center',justifyContent:'center',marginTop:4}}><T style={{fontSize:15,fontWeight:'500',color:P.mut}}>{last?'Skip for now':'Skip'}</T></Pressable>}
+   </View></View>
   </View>
  </Modal>
+}
+
+/* ---------- Your space: path, prayer times and settings ---------- */
+function PathSheet({open,close,done}){
+ const{P,s,up}=useContext(Ctx),was=pathOf(s).id,[pick,setPick]=useState(was);
+ useEffect(()=>{if(open)setPick(was)},[open]);
+ const save=()=>{haptic.ok();const now=pick!==was;up({journey:pick,...(now&&was==='exploring'&&pick==='new'?{mabrook:Date.now()}:null),...(pick==='exploring'||pick==='supporting'?{rem:false}:null)});close();if(now)setTimeout(done,300)};
+ return<Sheet open={open} onClose={close}><T serif style={{fontSize:26,lineHeight:32}}>Where are you <T serif style={{fontSize:26,lineHeight:32,fontStyle:'italic',color:P.clay}}>now?</T></T><M style={{fontSize:14,lineHeight:20,marginTop:-8}}>Today will change to suit you. Nothing you’ve read or saved is lost.</M>
+  <View>{PATHS.map(p=><OptionCard key={p.id} show icon={p.icon} label={p.label} detail={p.detail} on={pick===p.id} onPress={()=>{haptic.select();setPick(p.id)}}/>)}</View><Btn label="Save" onPress={save}/></Sheet>
+}
+const PREVIEW=process.env.EXPO_PUBLIC_PREVIEW==='1';
+/* Only in preview builds: see Home as it will look on special days. */
+const SCENES=[['Right now',null],['A morning',[2027,0,6,10,36]],['Dhuhr time',[2027,0,6,12,40]],['A Friday',[2027,0,8,10,12]],['Ramadan day',[2027,1,14,14,32]],['Iftar',[2027,1,14,17,20]],['Suhoor',[2027,1,15,4,50]]];
+function YourSpace({open,close}){
+ const{P,s,up,scene,setScene}=useContext(Ctx),ins=useSafeAreaInsets(),path=pathOf(s),[sub,setSub]=useState(null);
+ if(!open)return null;
+ const row=(icon,title,right,go,first)=><Pressable accessibilityRole={go?'button':'text'} disabled={!go} onPress={()=>{haptic.tap();go()}} style={{flexDirection:'row',alignItems:'center',gap:14,minHeight:58,borderTopWidth:first?0:StyleSheet.hairlineWidth*2,borderColor:P.line}}><Ic n={icon} s={20} c={P.clay}/><T style={{flex:1,fontSize:16}}>{title}</T>{typeof right==='string'?<M style={{fontSize:15}}>{right}</M>:right}{go&&<Ic n="chevron-forward" s={16} c={P.mut}/>}</Pressable>;
+ return<Modal visible animationType="slide" onRequestClose={close}><View style={{flex:1,backgroundColor:'#F7F3F0'}}>
+  <View style={{paddingTop:ins.top+10,paddingHorizontal:16,flexDirection:'row',alignItems:'center'}}><Pressable accessibilityRole="button" accessibilityLabel="Close" onPress={close} hitSlop={8} style={{width:44,height:44,borderRadius:22,backgroundColor:'#fff',alignItems:'center',justifyContent:'center',...SOFT_SHADOW}}><Ic n="chevron-back" s={22}/></Pressable><T style={{flex:1,textAlign:'center',fontSize:16,fontWeight:'600'}}>Your space</T><View style={{width:44}}/></View>
+  <ScrollView contentContainerStyle={{padding:20,paddingBottom:ins.bottom+40,width:'100%',maxWidth:600,alignSelf:'center'}}>
+   <View style={{flexDirection:'row',alignItems:'center',gap:16,marginVertical:12}}><View style={{width:64,height:64,borderRadius:32,backgroundColor:'#F1E9DD',alignItems:'center',justifyContent:'center'}}>{s.name?<T serif style={{fontSize:28,lineHeight:35,color:P.clay}}>{s.name[0].toUpperCase()}</T>:<Ic n="person-outline" s={26} c={P.clay}/>}</View><View style={{flex:1}}><T serif style={{fontSize:26,lineHeight:32}}>{s.name||'Friend'}</T><M style={{fontSize:14}}>{path.short}</M></View></View>
+   <HomeCard style={{flexDirection:'row',alignItems:'center',gap:14}}><Ic n={path.icon} s={21} c={P.clay}/><View style={{flex:1}}><T style={{fontSize:16}}>Your path</T><M style={{fontSize:13,marginTop:1}}>{path.label}</M></View><Pressable accessibilityRole="button" accessibilityLabel="Change your path" onPress={()=>setSub('path')} style={{minHeight:42,paddingHorizontal:18,borderRadius:21,justifyContent:'center',backgroundColor:tint(P.clay,.1)}}><T style={{fontSize:14,fontWeight:'700',color:P.clay}}>Change</T></Pressable></HomeCard>
+   <M style={{fontSize:12,fontWeight:'700',letterSpacing:1.2,marginTop:26,marginBottom:10}}>PRAYER TIMES</M>
+   <HomeCard style={{paddingVertical:2}}>{row('location-outline','Prayer times for',s.loc.name,()=>setSub('city'),true)}{row('notifications-outline','Prayer reminders',s.rem?'On':'Off',()=>setSub('reminders'))}</HomeCard>
+   <M style={{fontSize:12,fontWeight:'700',letterSpacing:1.2,marginTop:26,marginBottom:10}}>ABOUT YOU</M>
+   <HomeCard style={{paddingVertical:2}}>{row('person-outline','Your name',s.name||'Add',()=>setSub('name'),true)}{row('text-outline','Text size','Follows your phone')}{row('heart-outline','Privacy, in plain English','',()=>setSub('privacy'))}</HomeCard>
+   {PREVIEW&&<><M style={{fontSize:12,fontWeight:'700',letterSpacing:1.2,marginTop:26,marginBottom:10}}>PREVIEW ONLY: SEE ANOTHER DAY</M><HomeCard><View style={{flexDirection:'row',flexWrap:'wrap',gap:8}}>{SCENES.map(([l,a])=>{const v=a?+new Date(...a):null;return<Chip key={l} label={l} on={scene===v} onPress={()=>{setScene(v);close()}}/>})}</View></HomeCard></>}
+  </ScrollView>
+  <PathSheet open={sub==='path'} close={()=>setSub(null)} done={close}/>
+  <Sheet open={sub==='city'} onClose={()=>setSub(null)}><T serif style={{fontSize:24}}>Prayer times for</T><CityPicker/><Btn label="Done" onPress={()=>setSub(null)}/></Sheet>
+  <Sheet open={sub==='privacy'} onClose={()=>setSub(null)}><T serif style={{fontSize:24}}>Privacy, in plain English</T>{['Your name, path, progress and saved duas stay on this phone. There is no account.','Your location is used on this phone to work out prayer times. We only ask for it if you choose “Use my location”.','If you message, email or call R2R, or ask for a welcome pack, they will see what you send them.','Recitations and Quran text are loaded from the internet, so those services can see that a request was made.','If you delete the app, everything saved in it is deleted too.'].map(x=><View key={x} style={{flexDirection:'row',gap:10}}><Ic n="checkmark-circle-outline" s={18} c={P.clay}/><T style={{flex:1,fontSize:15,lineHeight:22}}>{x}</T></View>)}<Btn label="Close" onPress={()=>setSub(null)}/></Sheet>
+  <Sheets sheet={sub==='name'||sub==='reminders'?sub:null} close={()=>setSub(null)}/>
+ </View></Modal>
+}
+/* Which prayers, and how they sound. */
+function ReminderSheet({close}){
+ const{P,s,up,now}=useContext(Ctx),near=pst(s.loc,new Date(now)).next.n,init=s.remWhich||ORDER,[mode,setMode]=useState(init.length===5?'all':init.length===1&&init[0]===near?'one':'pick'),[picked,setPicked]=useState(init),[sound,setSound]=useState(s.remSound||'chime'),[suhoor,setSuhoor]=useState(s.remSuhoor!==false);
+ const which=mode==='all'?ORDER:mode==='one'?[near]:ORDER.filter(n=>picked.includes(n)),ram=ramadanDay(now)||ramadanDay(now+14*864e5);
+ const opt=(on,label,go)=><Pressable key={label} accessibilityRole="radio" accessibilityState={{checked:on}} onPress={()=>{haptic.select();go()}} style={{flexDirection:'row',alignItems:'center',gap:12,minHeight:48,borderBottomWidth:StyleSheet.hairlineWidth*2,borderColor:P.line}}><Ionicons name={on?'radio-button-on':'radio-button-off'} size={22} color={on?P.clay:P.mut}/><T style={{fontSize:16}}>{label}</T></Pressable>;
+ return<><T serif style={{fontSize:26,lineHeight:32}}>Remind me to <T serif style={{fontSize:26,lineHeight:32,fontStyle:'italic',color:P.clay}}>pray</T></T><M style={{fontSize:14,lineHeight:20,marginTop:-8}}>A gentle notification at the start of each prayer time. You can change this any time in Your space.</M>
+  <View><Label>Which prayers</Label>{opt(mode==='all','All five prayers',()=>setMode('all'))}{opt(mode==='one',`Just ${near}`,()=>setMode('one'))}{opt(mode==='pick','Choose…',()=>setMode('pick'))}
+   {mode==='pick'&&<View style={{flexDirection:'row',flexWrap:'wrap',gap:8,marginTop:12}}>{ORDER.map(n=><Chip key={n} label={n} on={picked.includes(n)} onPress={()=>{haptic.select();setPicked(l=>l.includes(n)?l.filter(x=>x!==n):[...l,n])}}/>)}</View>}</View>
+  <View><Label>Sound</Label>{opt(sound==='chime','Gentle chime',()=>setSound('chime'))}{opt(sound==='silent','Silent, just a notification',()=>setSound('silent'))}</View>
+  {ram&&<View style={{flexDirection:'row',alignItems:'center'}}><T style={{flex:1,fontSize:16}}>Wake me for suhoor, 45 minutes before Fajr</T><Switch accessibilityLabel="Suhoor reminder" value={suhoor} onValueChange={setSuhoor} trackColor={{true:P.clay,false:P.line}}/></View>}
+  <Btn label={s.rem?'Save':'Turn on reminders'} disabled={!which.length} onPress={()=>{haptic.ok();up({rem:true,remWhich:which,remSound:sound,remSuhoor:suhoor});close()}}/>
+  {s.rem&&<View style={{alignItems:'center'}}><Quiet label="Turn off reminders" onPress={()=>{up({rem:false});close()}}/></View>}</>
 }
 
 /* ---------- Lesson player ----------
@@ -1797,13 +1954,19 @@ function LessonIntro({lesson,unit,index,count,cards,onStart,accent}){
  </View>
 }
 
-function LessonPlayer({lessonId,close}){
- const{P,s,up,now}=useContext(Ctx),ins=useSafeAreaInsets();
+function LessonPlayer({lessonId,auto,close}){
+ const{P,s,up,now,askQuestion}=useContext(Ctx),[aloud,setAloud]=useState(false),[para,setPara]=useState(-1),ins=useSafeAreaInsets();
  const lesson=lessonId?findLesson(lessonId):null;
  const[queue,setQueue]=useState([]),[pos,setPos]=useState(0),[pick,setPick]=useState(null),[result,setResult]=useState(null),[stats,setStats]=useState({right:0,wrong:0}),[finished,setFinished]=useState(false),[started,setStarted]=useState(false),[startedAt,setStartedAt]=useState(Date.now());
  const reduced=useReducedMotion();
  useEffect(()=>{if(lesson&&lesson.kind==='lesson'){const r=s.resume&&s.resume.id===lesson.id&&s.resume.pos<lesson.cards.length?s.resume.pos:0;setQueue(lesson.cards.map((_,i)=>i));setPos(r);setPick(null);setResult(null);setStats({right:0,wrong:0});setFinished(false);setStarted(r>0);setStartedAt(Date.now())}},[lessonId]);
  useEffect(()=>()=>Speech.stop(),[]);
+ useEffect(()=>{setAloud(!!(lessonId&&auto))},[lessonId,auto]);
+ /* Listening: reads the page one paragraph at a time and marks the one being read. */
+ const reading=lesson&&lesson.kind==='lesson'&&started&&!finished?lesson.cards[queue[pos]]:null;
+ useEffect(()=>{setPara(-1);if(!aloud||!reading||reading.type!=='read')return;let live=true;const parts=reading.body.split('\n\n');
+  const say=i=>{if(!live)return;if(i>=parts.length){setPara(-1);return}setPara(i);Speech.speak((i?'':reading.title+'. ')+parts[i].replace(/ﷺ/g,'peace be upon him'),{language:'en-GB',rate:.92,onDone:()=>say(i+1),onError:()=>live&&setPara(-1)})};
+  const t=setTimeout(()=>say(0),400);return()=>{live=false;clearTimeout(t);Speech.stop()}},[aloud,reading,pos]);
  if(!lesson||lesson.kind!=='lesson')return null;
  const u=lesson.unit,card=lesson.cards[queue[pos]],dark=!!P.isDark,accent=accentOf(u,dark);
  /* Leaving mid-lesson remembers the card, so Home can offer to pick up from there. */
@@ -1818,7 +1981,7 @@ function LessonPlayer({lessonId,close}){
   right?haptic.ok():haptic.no();
   if(!right){setQueue(q=>q.filter(i=>i===queue[pos]).length<2?[...q,queue[pos]]:q)}};
  const finish=()=>{const accuracy=stats.right+stats.wrong?Math.round(stats.right/(stats.right+stats.wrong)*100):100;
-  up(o=>({lessons:{...(o.lessons||{}),[lesson.id]:{done:true,best:Math.max(accuracy,((o.lessons||{})[lesson.id]||{}).best||0),at:Date.now()}},days:withToday(o.days),resume:o.resume&&o.resume.id===lesson.id?null:o.resume}));close()};
+  up(o=>({lessons:{...(o.lessons||{}),[lesson.id]:{done:true,best:Math.max(accuracy,((o.lessons||{})[lesson.id]||{}).best||0),at:Date.now()}},days:withToday(o.days),stepDay:dayKey(new Date(now)),stepMore:null,resume:o.resume&&o.resume.id===lesson.id?null:o.resume}));close()};
  const isQuiz=card&&card.type!=='read';
  const answerText=card&&(card.type==='tf'?(card.answer?'True':'False'):card.type==='choice'?card.options[card.answer]:'');
  const accuracy=stats.right+stats.wrong?Math.round(stats.right/(stats.right+stats.wrong)*100):100;
@@ -1834,7 +1997,7 @@ function LessonPlayer({lessonId,close}){
    {!started?<>
     <View style={{paddingHorizontal:14}}><Pressable accessibilityRole="button" accessibilityLabel="Close lesson" onPress={leave} hitSlop={8} style={[{width:42,height:42,borderRadius:21,alignItems:'center',justifyContent:'center',backgroundColor:P.card,borderWidth:1,borderColor:P.line},GLASS]}><Ic n="close" s={22} c={P.ink}/></Pressable></View>
     <LessonIntro lesson={lesson} unit={u} index={index} count={u.lessons.length} cards={lesson.cards} accent={accent} onStart={()=>{setStarted(true);setStartedAt(Date.now())}}/>
-   </>:finished?<FinishScreen unit={u} lesson={lesson} accuracy={accuracy} mins={mins} streak={streakOf(withToday(s.days),now)} unitDone={unitWillComplete} onDone={finish}/>:<>
+   </>:finished?<FinishScreen unit={u} lesson={lesson} accuracy={accuracy} mins={mins} streak={streakOf(withToday(s.days),now)} unitDone={unitWillComplete} onDone={finish} onAsk={()=>{finish();setTimeout(askQuestion,350)}}/>:<>
    <View style={{flexDirection:'row',alignItems:'center',gap:12,paddingHorizontal:14,paddingBottom:6}}>
     <Pressable accessibilityRole="button" accessibilityLabel="Close lesson" onPress={leave} hitSlop={8} style={[{width:42,height:42,borderRadius:21,alignItems:'center',justifyContent:'center',backgroundColor:P.card,borderWidth:1,borderColor:P.line},GLASS]}><Ic n="close" s={22} c={P.ink}/></Pressable>
     <View accessibilityRole="progressbar" accessibilityValue={{min:0,max:total,now:done}} style={{flex:1,flexDirection:'row',gap:4}}>
@@ -1843,10 +2006,11 @@ function LessonPlayer({lessonId,close}){
      </View>)}
     </View>
     <T raw style={{fontSize:13,fontWeight:'700',color:P.mut,minWidth:34,textAlign:'right'}}>{Math.min(done+1,total)}/{total}</T>
+    <Pressable accessibilityRole="button" accessibilityLabel={aloud?'Stop reading aloud':'Read this lesson aloud'} accessibilityState={{selected:aloud}} onPress={()=>{haptic.tap();setAloud(!aloud)}} hitSlop={6} style={{width:42,height:42,borderRadius:21,alignItems:'center',justifyContent:'center',backgroundColor:aloud?P.clay:P.card,borderWidth:1,borderColor:aloud?P.clay:P.line}}><Ionicons name={aloud?'stop':'headset-outline'} size={19} color={aloud?'#fff':P.ink}/></Pressable>
    </View>
    <ScrollView contentContainerStyle={{paddingHorizontal:18,paddingTop:14,paddingBottom:170}} showsVerticalScrollIndicator={false}>
     <A.View key={`${pos}-${queue[pos]}`} style={enter(reduced,300,18)}>
-     {card.type==='read'?<ReadCard card={card} unit={u} accent={accent}/>:<QuizCard card={card} unit={u} accent={accent} pick={pick} setPick={result?()=>{}:v=>{if(v!==pick)haptic.select();setPick(v)}} result={result}/>}
+     {card.type==='read'?<ReadCard card={card} unit={u} accent={accent} para={para}/>:<QuizCard card={card} unit={u} accent={accent} pick={pick} setPick={result?()=>{}:v=>{if(v!==pick)haptic.select();setPick(v)}} result={result}/>}
     </A.View>
    </ScrollView>
    <View pointerEvents="box-none" style={{position:'absolute',left:0,right:0,bottom:0}}>
@@ -1897,12 +2061,12 @@ function ArabicPanel({card,accent,fill}){
  </View>
 }
 
-function ReadCard({card,unit,accent}){
- const{P}=useContext(Ctx),paras=card.body.split('\n\n');
+function ReadCard({card,unit,accent,para=-1}){
+ const{P}=useContext(Ctx),paras=card.body.split('\n\n'),on=para;
  return<Glass>
   <Eyebrow icon={card.ar?'language-outline':'book-outline'} label={card.ar?'Read and listen':'Read'} color={accent}/>
   <T serif style={{fontSize:30,lineHeight:37}}>{rich(card.title)}</T>
-  {paras.map((para,i)=><T key={i} style={{fontSize:i===0?18:17,lineHeight:i===0?28:27,marginTop:i===0?12:12,color:i===0?P.ink:P.ink}}>{rich(para)}</T>)}
+  {paras.map((x,i)=><T key={i} style={{fontSize:i===0?18:17,lineHeight:i===0?28:27,marginTop:12,color:P.ink,...(i===on?{backgroundColor:tint(accent,.14),borderRadius:8}:null)}}>{rich(x)}</T>)}
   {card.ar&&<ArabicPanel card={card} accent={accent} fill={unit.color}/>}
   {card.tip&&<View style={{marginTop:18,flexDirection:'row',gap:12,padding:16,borderRadius:18,borderLeftWidth:3,borderColor:accent,backgroundColor:P.isDark?'#FFFFFF0D':'#0000000A'}}>
    <Ic n="bulb-outline" s={20} c={accent}/><View style={{flex:1}}><T raw style={{fontSize:12,fontWeight:'700',letterSpacing:1,color:accent,marginBottom:3}}>GOOD TO KNOW</T><T style={{fontSize:15,lineHeight:22}}>{rich(card.tip)}</T></View>
@@ -1941,13 +2105,13 @@ function QuizCard({card,unit,accent,pick,setPick,result}){
  </View>
 }
 
-function FinishScreen({unit,lesson,accuracy,mins,streak,unitDone,onDone}){
+function FinishScreen({unit,lesson,accuracy,mins,streak,unitDone,onDone,onAsk}){
  const{P}=useContext(Ctx),ins=useSafeAreaInsets(),reduced=useReducedMotion();
  useEffect(()=>{haptic.ok()},[]);
  const line=accuracy===100?'Every answer right. Masha’Allah!':accuracy>=70?'Lovely work. Keep going at your own pace.':'Every step counts. Review it any time.';
  return<View style={{flex:1,paddingHorizontal:22,paddingBottom:18+ins.bottom}}>
   <View style={{flex:1,alignItems:'center',justifyContent:'center'}}>
-   <View style={{width:210,height:210,alignItems:'center',justifyContent:'center'}}>
+   <View style={{width:210,height:TRY_TODAY[lesson.id]?150:210,alignItems:'center',justifyContent:'center'}}>
     <A.View style={{position:'absolute',...(reduced?null:{animationName:{from:{transform:[{rotate:'0deg'}]},to:{transform:[{rotate:'360deg'}]}},animationDuration:'24000ms',animationIterationCount:'infinite',animationTimingFunction:'linear'})}}><Star8 size={210} color={unit.color} opacity={.14}/></A.View>
     <A.View style={reduced?{animationName:fadeKF,animationDuration:'200ms',animationFillMode:'both'}:{animationName:{from:{opacity:0,transform:[{scale:.9}]},'60%':{opacity:1,transform:[{scale:1.06}]},to:{opacity:1,transform:[{scale:1}]}},animationDuration:'520ms',animationTimingFunction:EASE_OUT,animationFillMode:'both'}}><Noor size={112} mood="cheer"/></A.View>
    </View>
@@ -1959,8 +2123,10 @@ function FinishScreen({unit,lesson,accuracy,mins,streak,unitDone,onDone}){
      <View style={{paddingVertical:12,alignItems:'center',flexDirection:'row',justifyContent:'center',gap:5}}><Ic n={ic} s={17} c={c}/><T style={{fontSize:17,fontWeight:'800',color:c}}>{v}</T></View>
     </View>)}
    </A.View>
+   {TRY_TODAY[lesson.id]&&<A.View style={[{alignSelf:'stretch',marginTop:16},enter(reduced,300,10,360)]}><View style={{borderRadius:20,padding:18,backgroundColor:'#F1E9DD'}}><Kicker>SOMETHING TO TRY TODAY</Kicker><T serif keep style={{fontSize:18,lineHeight:25,marginTop:6,color:'#342C27'}}>{TRY_TODAY[lesson.id]}</T></View></A.View>}
   </View>
   <Chunky label="Continue" onPress={onDone} color={unit.color} edge={unit.edge} style={{minHeight:54}}><T style={{color:'#fff',fontSize:17,fontWeight:'800',letterSpacing:.5}}>CONTINUE</T></Chunky>
+  <View style={{alignItems:'center',marginTop:6}}><Quiet label="I have a question about this" onPress={onAsk}/></View>
  </View>
 }
 
@@ -2261,14 +2427,14 @@ function DuaPage({d,accent,num,rec}){
   </View>
   {d.note&&<T serif style={{fontSize:15,lineHeight:23,color:P.mut,marginTop:20,paddingLeft:14,borderLeftWidth:2,borderColor:tint(accent,.45)}}>{rich(d.note)}</T>}
   <View style={{flexDirection:'row',alignItems:'center',marginTop:22,gap:6}}>
-   <Pressable accessibilityRole="link" accessibilityLabel={`Source: ${d.src}, ${GRADE(d.src)}`} disabled={!url} onPress={()=>url&&Linking.openURL(url)} hitSlop={8} style={{flex:1,flexDirection:'row',alignItems:'center',flexWrap:'wrap',gap:8}}>
-    {GRADE(d.src)!=='Quran'&&<View style={{paddingHorizontal:8,paddingVertical:3,borderRadius:99,backgroundColor:tint(accent,.12)}}><T keep style={{fontSize:11,fontWeight:'700',letterSpacing:.4,color:accent}}>{GRADE(d.src)}</T></View>}
+   <Pressable accessibilityRole="link" accessibilityLabel={`Source: ${d.src}, ${(d.grade||GRADE(d.src))}`} disabled={!url} onPress={()=>url&&Linking.openURL(url)} hitSlop={8} style={{flex:1,flexDirection:'row',alignItems:'center',flexWrap:'wrap',gap:8}}>
+    {(d.grade||GRADE(d.src))!=='Quran'&&<View style={{paddingHorizontal:8,paddingVertical:3,borderRadius:99,backgroundColor:tint(accent,.12)}}><T keep style={{fontSize:11,fontWeight:'700',letterSpacing:.4,color:accent}}>{(d.grade||GRADE(d.src))}</T></View>}
     <M style={{fontSize:12.5,fontWeight:'600'}}>{d.src}</M>{url&&<Ic n="open-outline" s={12} c={P.mut}/>}
    </Pressable>
    {d.count>1&&<Pressable accessibilityRole="button" accessibilityLabel={done?'Done. Tap to start again':`Count ${n} of ${d.count}. Tap to count`} onPress={()=>{if(done){setN(0);return}haptic.select();const m=n+1;setN(m);if(m>=d.count)haptic.ok()}} style={({pressed})=>({height:36,minWidth:64,paddingHorizontal:12,borderRadius:18,flexDirection:'row',alignItems:'center',justifyContent:'center',gap:5,borderWidth:1,borderColor:done?OK_GREEN:P.line,backgroundColor:done?tint(OK_GREEN,.12):'transparent',transform:[{scale:pressed?.95:1}]})}>
     {done?<Ic n="checkmark" s={15} c={OK_GREEN}/>:<T keep style={{fontSize:13,fontWeight:'700'}}>{n}<T keep style={{fontSize:13,color:P.mut}}> / {d.count}</T></T>}
    </Pressable>}
-   <Pressable accessibilityRole="button" accessibilityLabel={saved?'Remove from saved':'Save this dua'} onPress={()=>{haptic.select();up(o=>{const l=o.savedDuas||[];return{savedDuas:l.includes(d.id)?l.filter(x=>x!==d.id):[...l,d.id]}})}} style={tool}><Ic n={saved?'heart':'heart-outline'} s={19} c={saved?R2R.red:P.mut}/></Pressable>
+   {duaById(d.id)&&<Pressable accessibilityRole="button" accessibilityLabel={saved?'Remove from saved':'Save this dua'} onPress={()=>{haptic.select();up(o=>{const l=o.savedDuas||[];return{savedDuas:l.includes(d.id)?l.filter(x=>x!==d.id):[...l,d.id]}})}} style={tool}><Ic n={saved?'heart':'heart-outline'} s={19} c={saved?R2R.red:P.mut}/></Pressable>}
   </View>
  </A.View>
 }
@@ -2277,10 +2443,10 @@ function DuaPage({d,accent,num,rec}){
 function DuaSheet({open,close}){return open?<DuaSheetBody open={open} close={close}/>:null}
 function DuaSheetBody({open,close}){
  const{P}=useContext(Ctx),ins=useSafeAreaInsets(),rec=useRecite();
- const{kind,item}=open,feeling=kind==='feeling',list=(kind==='saved'||kind==='daily'?item.ids:item.duas).map(duaById).filter(Boolean);
+ const{kind,item}=open,feeling=kind==='feeling',list=kind==='one'?[item]:(kind==='saved'||kind==='daily'?item.ids:item.duas).map(duaById).filter(Boolean);
  const accent=P.isDark?(feeling?mixHex(item.bg,'#FFFFFF',.3):P.clay):(feeling?mixHex(item.bg,'#000000',.45):P.clay);
  const shut=()=>{rec.stop();close()};
- const kicker=feeling?'I AM FEELING':kind==='routine'?'DAILY ADHKAR':kind==='daily'?'DAILY DUA':'SAVED';
+ const kicker=feeling?'I AM FEELING':kind==='routine'?'DAILY ADHKAR':kind==='daily'||kind==='one'?'DUA':'SAVED';
  const heading=feeling?item.label:kind==='saved'?'Your duas':item.title;
  return<Modal visible animationType="slide" onRequestClose={shut}>
   <View style={{flex:1,backgroundColor:P.bg}}>
@@ -2292,7 +2458,7 @@ function DuaSheetBody({open,close}){
    <ScrollView style={{flex:1}} contentContainerStyle={{paddingHorizontal:26,paddingTop:18,paddingBottom:ins.bottom+48,width:'100%',maxWidth:640,alignSelf:'center'}} showsVerticalScrollIndicator={false}>
     <M style={{fontSize:11,fontWeight:'700',letterSpacing:1.5,color:accent}}>{kicker}</M>
     <T serif style={{fontSize:38,lineHeight:44,fontWeight:'600',marginTop:6}}>{heading}</T>
-    <M style={{fontSize:14,marginTop:8}}>{list.length} {list.length===1?'dua':'duas'}{kind==='routine'?` · ${item.sub}`:''} · from the Quran and ṣaḥīḥ hadith</M>
+    <M style={{fontSize:14,marginTop:8}}>{kind==='one'?'Listen at your own pace':<>{list.length} {list.length===1?'dua':'duas'}{kind==='routine'?` · ${item.sub}`:''} · from the Quran and ṣaḥīḥ hadith</>}</M>
     {feeling&&<T serif style={{fontSize:18,lineHeight:28,fontStyle:'italic',marginTop:24}}>{item.word}</T>}
     {feeling&&item.support&&<View style={{marginTop:22,borderRadius:18,backgroundColor:P.card,...FG(P),padding:16}}>
      <T style={{fontSize:15,fontWeight:'700'}}>You don’t have to carry this alone</T>
@@ -2418,7 +2584,7 @@ function Questions({embedded}){
     <Field P={P} value={search} onChangeText={setSearch} placeholder="Search questions" returnKeyType="search" style={{flex:1,borderWidth:0,paddingHorizontal:0,backgroundColor:'transparent'}}/>
    </View>
    <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{paddingVertical:14}}>
-    {['All',...QUESTION_CATEGORIES].map(item=><Chip key={item} label={item} on={category===item} onPress={()=>{haptic.select();setCategory(item)}}/>)}
+    {['All',...QUESTION_CATEGORIES,'Supporting'].map(item=><Chip key={item} label={item} on={category===item} onPress={()=>{haptic.select();setCategory(item)}}/>)}
    </ScrollView>
    {loadError?<Card style={{marginTop:0}}><T style={{color:P.clay,fontWeight:'600'}}>Questions couldn’t load</T><M style={{lineHeight:18,marginTop:5}}>{loadError}</M><Pressable accessibilityRole="button" onPress={()=>setReload(value=>value+1)} style={{alignSelf:'flex-start',marginTop:10}}><T style={{color:P.clay,fontWeight:'600'}}>Try again</T></Pressable></Card>:loading?<M style={{textAlign:'center',paddingVertical:24}}>Loading questions…</M>:<>
     {featured&&<View style={{marginTop:3}}><Label>Featured</Label>{questionCard(featured,true)}</View>}
@@ -2953,9 +3119,13 @@ function GuideView({guide,gs,jump,close}){
 
 /* ---------- Sheets: name / order ---------- */
 function Sheets({sheet,close}){
- const{P,s,up}=useContext(Ctx),[a,setA]=useState(''),[b,setB]=useState('');
- useEffect(()=>{setA(sheet==='name'?s.name:'');setB('')},[sheet]);
+ const{P,s,up}=useContext(Ctx),[a,setA]=useState(''),[b,setB]=useState(''),[err,setErr]=useState('');
+ useEffect(()=>{setA(sheet==='name'?s.name:(s.order&&s.order.n)||'');setB((s.order&&s.order.addr)||'');setErr('')},[sheet]);
+ /* The request goes to R2R as a WhatsApp message that the person sends themselves. Nothing is sent by the app. */
+ const order=async()=>{if(!a.trim()||!b.trim()){setErr('Please add your name and address.');return}
+  try{await Linking.openURL(waLink(`As-salamu alaykum, I’d like the free welcome pack please.\n\nName: ${a.trim()}\nAddress: ${b.trim()}`));up({order:{n:a.trim(),addr:b.trim(),t:Date.now()}});close()}catch(e){setErr(`We couldn’t open WhatsApp. You can call ${R2R_INFO.phone} or email ${R2R_INFO.email}.`)}};
  return<Sheet open={!!sheet} onClose={close}>
-  {sheet==='name'&&<><T serif style={{fontSize:24}}>What should we call you?</T><Field P={P} value={a} onChangeText={setA} placeholder="Your name" autoFocus/><Btn label="Save" onPress={()=>{up({name:a.trim()});close()}}/></>}
-  {sheet==='order'&&<><T serif style={{fontSize:24}}>Your welcome pack</T><M>Free, with £4.95 postage. Where should we send it?</M><Field P={P} value={a} onChangeText={setA} placeholder="Full name"/><Field P={P} multiline value={b} onChangeText={setB} placeholder="Delivery address"/>
-   <Btn label="Continue" onPress={()=>{/* HOOK: post to your backend / payment provider */ if(!a.trim()||!b.trim())return;up({order:{n:a,addr:b,t:Date.now()}});close()}}/></>}</Sheet>}
+  {sheet==='name'&&<><T serif style={{fontSize:24}}>What should we call you?</T><Field P={P} value={a} onChangeText={setA} maxLength={30} placeholder="Your name" autoFocus/><Btn label="Save" onPress={()=>{up({name:a.trim()});close()}}/></>}
+  {sheet==='reminders'&&<ReminderSheet close={close}/>}
+  {sheet==='order'&&<><T serif style={{fontSize:24}}>Your free welcome pack</T><M style={{fontSize:14,lineHeight:20}}>A Qur’an, prayer mat and guides, with {COMMUNITY.postage} postage. We’ll put your details in a WhatsApp message to R2R. Press send there, and they’ll reply about postage.</M><Field P={P} value={a} onChangeText={setA} placeholder="Full name"/><Field P={P} multiline value={b} onChangeText={setB} placeholder="Delivery address"/>{!!err&&<M accessibilityRole="alert" style={{fontSize:14,color:P.clay}}>{err}</M>}
+   <Btn label="Continue in WhatsApp" onPress={order}/></>}</Sheet>}
