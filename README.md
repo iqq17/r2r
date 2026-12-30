@@ -44,7 +44,7 @@ For a browser preview, run `npm run web`.
 
 ## Where the words live
 - `lib/journeys.js`: the four paths (exploring, new, growing, supporting) and what Today says for each. Also "Something to try today".
-- `lib/community.js`: R2R's WhatsApp, events, charity details and Ramadan dates. **Confirm these with the team before launch.**
+- `lib/community.js`: R2R's WhatsApp, charity details and Ramadan dates. **Confirm these with the team before launch.**
 - `lib/fiqh.js`, `lib/ramadan.js`, `lib/starterQuestions.js`: lessons and answers. **Have a qualified teacher review them before launch.**
 - `lib/recite.js`: listening speeds. Add `audio:'https://…mp3'` to a dua to use a real recording.
 - Run with `EXPO_PUBLIC_PREVIEW=1` to add a "See another day" switch in Your space (Friday, Ramadan, iftar, suhoor). Leave it off for release builds.

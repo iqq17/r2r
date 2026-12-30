@@ -27,7 +27,7 @@ import {RAMADAN,IFTAR_DUA} from './lib/ramadan';
 import {DUA_UNIT,DUA_TRY} from './lib/duaSteps';
 import {findMosques,EXAMPLE_MOSQUES} from './lib/mosques';
 import {PATHS,pathOf,practises,SECOND,CITIES,TRY_TODAY} from './lib/journeys';
-import {COMMUNITY,waLink,nextEvent,ramadanDay} from './lib/community';
+import {COMMUNITY,waLink,ramadanDay} from './lib/community';
 import {findStarter,STARTER_QUESTIONS} from './lib/starterQuestions';
 import {PACES,paceById,setPace,sayArabic,phrasesOf,reciteOf} from './lib/recite';
 
@@ -649,25 +649,27 @@ function ReadCard2({id}){
    <View style={{flexDirection:'row',gap:10,marginTop:14}}><HomeBtn solid label="Read" onPress={()=>openArticle(id)}/><HomeBtn icon="play" label="Listen" onPress={()=>openArticle(id,true)}/></View></View>
  </HomeCard>
 }
-/* Prayer times as information only. */
-/* Prayer times as information only: the day drawn as one arc of light, with the five prayers along it. */
+/* The day drawn as one arc of light, with the prayer it is now lit up. Calm information, with a way through to the Worship tab and Qibla. */
 const ARC_PTS=[[35,70],[105,26],[175,12],[245,26],[315,70]];
 function PrayerStrip({line}){
- const{s,now}=useContext(Ctx),TM=pst(s.loc,new Date(now)).T;
- return<View accessible accessibilityLabel={`${line} Today in ${s.loc.name}: ${ORDER.map(n=>`${n} ${fmt(TM[n])}`).join(', ')}`} style={{marginTop:34,borderRadius:28,overflow:'hidden',backgroundColor:'#5E5470'}}>
+ const{s,now,setTab,setQiblaOpen}=useContext(Ctx),{T:TM,cur,next}=pst(s.loc,new Date(now)),on=(cur||next).n,worship=()=>{haptic.tap();setTab('worship')};
+ return<View style={{marginTop:34,borderRadius:28,overflow:'hidden',backgroundColor:'#5E5470'}}>
   <MistBg colors={['#3B435F','#655872','#80595A']} id="arcmist"/>
-  <View style={{paddingTop:28,paddingBottom:26}}>
+  <View style={{paddingTop:28,paddingBottom:20}}>
    <T serif style={{fontSize:21,lineHeight:28,fontStyle:'italic',color:'#FFFFFF',textAlign:'center',paddingHorizontal:16}}>{line}</T>
-   <T style={{fontSize:13,lineHeight:18,color:'rgba(255,255,255,.88)',textAlign:'center',marginTop:6}}>Today in {s.loc.name}</T>
-   <View style={{marginHorizontal:10,marginTop:20}}>
+   <T style={{fontSize:14,lineHeight:20,color:'#FFFFFF',textAlign:'center',marginTop:6,paddingHorizontal:16}}>{cur?<>It’s <T style={{fontSize:14,lineHeight:20,fontWeight:'700',color:'#FFFFFF'}}>{cur.n} time</T> now in {s.loc.name}</>:<>Next is <T style={{fontSize:14,lineHeight:20,fontWeight:'700',color:'#FFFFFF'}}>{next.n}</T>, in {longDur(next.t-now)}</>}</T>
+   <View style={{marginHorizontal:10,marginTop:18}}>
     <View style={{width:'100%',aspectRatio:350/86}}><Svg width="100%" height="100%" viewBox="0 0 350 86">
-     <Defs><SRadial id="arcglow" cx="50%" cy="50%" r="50%"><Stop offset="0" stopColor="#FFE9CF" stopOpacity=".6"/><Stop offset="1" stopColor="#FFE9CF" stopOpacity="0"/></SRadial></Defs>
-     <Path d="M35 70 C58 44 80 34 105 26 C128 16 150 12 175 12 C200 12 222 16 245 26 C270 34 292 44 315 70" fill="none" stroke="rgba(255,255,255,.5)" strokeWidth="1"/>
-     {ARC_PTS.map(([x,y],k)=>{const edge=k===0||k===4;return<React.Fragment key={k}><Circle cx={x} cy={y} r={edge?9:12} fill="url(#arcglow)"/><Circle cx={x} cy={y} r={edge?2.8:3.6} fill={edge?'#C9C3DB':'#FFF4E4'}/></React.Fragment>})}
+     <Defs><SRadial id="arcglow" cx="50%" cy="50%" r="50%"><Stop offset="0" stopColor="#FFE9CF" stopOpacity=".75"/><Stop offset="1" stopColor="#FFE9CF" stopOpacity="0"/></SRadial></Defs>
+     <Path d="M35 70 C58 44 80 34 105 26 C128 16 150 12 175 12 C200 12 222 16 245 26 C270 34 292 44 315 70" fill="none" stroke="rgba(255,255,255,.45)" strokeWidth="1"/>
+     {ORDER.map((n,k)=>{const[x,y]=ARC_PTS[k],hi=n===on;return<React.Fragment key={n}>{hi&&<Circle cx={x} cy={y} r={k===2?12:16} fill="url(#arcglow)"/>}<Circle cx={x} cy={y} r={hi?5.5:2.8} fill={hi?(cur?'#FFF4E4':'#6B5C70'):'#CFC8DC'} stroke={hi&&!cur?'#FFF4E4':'none'} strokeWidth="1.5"/></React.Fragment>})}
     </Svg></View>
-    <View style={{flexDirection:'row',marginTop:2}}>{ORDER.map(n=><View key={n} style={{flex:1,alignItems:'center'}}>
-     <T style={{fontFamily:'Inter_300Light',fontWeight:'300',fontSize:18,lineHeight:24,color:'#FFFFFF',fontVariant:['tabular-nums']}}>{fmt(TM[n])}</T>
-     <T style={{fontSize:12,lineHeight:17,marginTop:2,color:'rgba(255,255,255,.9)'}}>{n}</T></View>)}</View>
+    <View style={{flexDirection:'row',marginTop:2}}>{ORDER.map(n=>{const hi=n===on;return<Pressable key={n} accessibilityRole="button" accessibilityLabel={`${n} ${fmt(TM[n])}${hi?cur?', now':', next':''}. Opens Worship`} onPress={worship} style={{flex:1,alignItems:'center',paddingVertical:7,borderRadius:16,backgroundColor:hi?'rgba(255,255,255,.18)':'transparent'}}>
+     <T style={{fontFamily:hi?'Inter_600SemiBold':'Inter_300Light',fontWeight:hi?'600':'300',fontSize:17,lineHeight:23,color:'#FFFFFF',fontVariant:['tabular-nums']}}>{fmt(TM[n])}</T>
+     <T style={{fontSize:12,lineHeight:17,marginTop:1,fontWeight:hi?'700':'400',color:'#FFFFFF'}}>{n}</T></Pressable>})}</View>
+   </View>
+   <View style={{flexDirection:'row',justifyContent:'center',gap:8,marginTop:18,paddingHorizontal:14}}>
+    {[['time-outline','Prayer times',worship],['compass-outline','Find the Qibla',()=>{haptic.tap();setQiblaOpen(true)}]].map(([ic,l,go])=><Pressable key={l} accessibilityRole="button" onPress={go} style={{flex:1,minHeight:46,borderRadius:23,flexDirection:'row',alignItems:'center',justifyContent:'center',gap:7,borderWidth:1,borderColor:'rgba(255,255,255,.45)',backgroundColor:'rgba(38,30,42,.28)'}}><Ionicons name={ic} size={16} color="#fff"/><T keep numberOfLines={1} style={{fontSize:14,fontWeight:'600',color:'#fff'}}>{l}</T><Ionicons name="chevron-forward" size={13} color="rgba(255,255,255,.85)"/></Pressable>)}
    </View>
   </View>
  </View>
@@ -692,12 +694,6 @@ function TalkSheet({open,close}){
   <View style={{flexDirection:'row',gap:10}}><HomeBtn green icon="logo-whatsapp" label="WhatsApp" onPress={()=>Linking.openURL(waLink(hello)).catch(()=>{})}/><HomeBtn icon="mail-outline" label="Email" onPress={()=>Linking.openURL(`mailto:${R2R_INFO.email}`).catch(()=>{})}/></View>
   {practises(path)&&<View style={{alignItems:'center'}}><Quiet label={SECOND[path.second].label} onPress={()=>Linking.openURL(waLink(SECOND[path.second].text)).catch(()=>{})}/></View>}</Sheet>
 }
-function EventCard({path}){
- const{P,now}=useContext(Ctx),e=COMMUNITY.socials,d=nextEvent(e,now);
- return<><HomeSection title={path.eventTitle} action="All" onAction={()=>Linking.openURL(R2R_INFO.site).catch(()=>{})}/>
-  <HomeCard style={{padding:0,overflow:'hidden',flexDirection:'row'}}><View style={{width:74,paddingVertical:14,backgroundColor:P.clay,alignItems:'center'}}><T style={{fontSize:12,fontWeight:'700',letterSpacing:1,color:'#fff'}}>{d.toLocaleDateString('en-GB',{weekday:'short'}).toUpperCase()}</T><T serif style={{fontSize:26,lineHeight:32,color:'#fff'}}>{d.getDate()}</T><T style={{fontSize:12,fontWeight:'700',letterSpacing:1,color:'#fff'}}>{d.toLocaleDateString('en-GB',{month:'short'}).toUpperCase()}</T></View>
-   <View style={{flex:1,padding:16,justifyContent:'center'}}><T serif style={{fontSize:19,lineHeight:24}}>{e.title}</T><M style={{fontSize:13,lineHeight:19,marginTop:2}}>{path.event} · {e.time} · {e.cost}</M></View></HomeCard></>
-}
 /* Ramadan and Friday extras. */
 function DayCards({mood,openSurah,openDua}){
  const{P,s,openLesson,openArticle,openGuide}=useContext(Ctx),{phase,friday,ram}=mood;
@@ -719,7 +715,7 @@ function MabrookCard(){
 }
 function HomeR2R(){
  const{P,s,now,setRamOpen,setSheet,openLearn,openShelf,openGuide,openArticle,openLesson}=useContext(Ctx),path=pathOf(s),mood=dayMood(s,now),{d,ram,phase}=mood;
- const routine=routineForNow(d),[sheet,setLocalSheet]=useState(null),[surah,setSurah]=useState(null),[q,setQ]=useState(null),[helpOpen,setHelpOpen]=useState(false);
+ const routine=routineForNow(d),[sheet,setLocalSheet]=useState(null),[surah,setSurah]=useState(null),[q,setQ]=useState(null);
  const h=d.getHours(),ask=id=>()=>setQ(findStarter('starter-'+id)),muslim=practises(path),openDua=x=>setLocalSheet({kind:'one',item:x});
  return<View style={{marginHorizontal:2}}>
   {muslim?<PrayerHero path={path}/>:<QuietHero path={path}/>}
@@ -759,18 +755,16 @@ function HomeR2R(){
    <PrayerStrip line={path.strip}/>
   </>:<>
    <ReadCard2 id="loved-one"/>
-   <HomeSection title="Ways to help"/>
-   <LinkRows rows={[{icon:'cafe-outline',title:COMMUNITY.cafe.title,sub:COMMUNITY.cafe.line,go:()=>Linking.openURL(waLink('Hello, I’d like to know more about the Wellbeing Café.')).catch(()=>{})},{icon:'people-outline',title:'Come to an event together',sub:'Friday Socials · family and friends welcome',go:()=>Linking.openURL(waLink('Hello, I’d like to come to Friday Socials with someone I’m supporting.')).catch(()=>{})},{icon:'chatbubble-ellipses-outline',title:'Questions you can ask',sub:'Food, family occasions, Ramadan',go:()=>setHelpOpen(true)}]}/>
+   <HomeSection title="Questions you can ask" action="All" onAction={()=>openLearn('questions')}/>
+   <LinkRows rows={STARTER_QUESTIONS.filter(x=>x.category==='Supporting').map(x=>({title:x.question,go:()=>setQ(x)}))}/>
    <PrayerStrip line={path.strip}/>
   </>}
-  <EventCard path={path}/>
   {path.id==='new'&&<View style={{marginTop:12}}><LinkRows rows={[{icon:'gift-outline',title:s.order?'Welcome pack: message ready':'Your free welcome pack',sub:s.order?'Tap to open the message again':`Qur’an, prayer mat and guides · ${COMMUNITY.postage} postage`,go:()=>setSheet('order')}]}/></View>}
   <View style={{alignItems:'center',marginTop:30,marginBottom:84}}><R2RLogo h={32}/><M style={{fontSize:13,textAlign:'center',marginTop:10}}>Made with care in {COMMUNITY.place} · Charity {COMMUNITY.charity}</M>
    <View style={{flexDirection:'row',gap:12,marginTop:14}}>{R2R_INFO.social.map(([ic,u])=><Pressable key={u} accessibilityRole="link" accessibilityLabel={ic.replace('logo-','')} onPress={()=>Linking.openURL(u).catch(()=>{})} style={{width:42,height:42,borderRadius:21,backgroundColor:'#FFFFFF',alignItems:'center',justifyContent:'center',...SOFT_SHADOW}}><Ic n={ic} s={17} c={P.ink}/></Pressable>)}</View></View>
   <DuaSheet open={sheet} close={()=>setLocalSheet(null)}/>
   <SurahReader n={surah} close={()=>setSurah(null)}/>
   <QuestionDetailSheet open={!!q} close={()=>setQ(null)} detail={q}/>
-  <Sheet open={helpOpen} onClose={()=>setHelpOpen(false)}><T serif style={{fontSize:24}}>Questions you can ask</T><LinkRows rows={STARTER_QUESTIONS.filter(x=>x.category==='Supporting').map(x=>({title:x.question,go:()=>{setHelpOpen(false);setTimeout(()=>setQ(x),300)}}))}/></Sheet>
  </View>
 }
 function QiblaSheet({open,close}){return<Sheet open={open} onClose={close}><Qibla/><View style={{height:12}}/></Sheet>}
