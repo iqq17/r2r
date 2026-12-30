@@ -28,6 +28,12 @@
         "projectId": "feb2559c-b68a-4b75-86d5-5bb5f3be7ca6"
       }
     },
-    "owner": "iqq19"
+    "owner": "iqq19",
+    "runtimeVersion": {
+      "policy": "sdkVersion"
+    },
+    "updates": {
+      "url": "https://u.expo.dev/feb2559c-b68a-4b75-86d5-5bb5f3be7ca6"
+    }
   }
 }

@@ -1884,7 +1884,7 @@ function Page({open,close,title,children}){
 function MosquesPage({open,close}){
  const{P,s,openArticle}=useContext(Ctx),[list,setList]=useState(null),[err,setErr]=useState(false),[n,setN]=useState(0),[example,setExample]=useState(false);
  useEffect(()=>{if(!open)return;let live=true;setList(null);setErr(false);setExample(false);
-  findMosques(s.loc).then(l=>live&&setList(l)).catch(()=>{if(!live)return;if(PREVIEW){setList(EXAMPLE_MOSQUES);setExample(true)}else setErr(true)});return()=>{live=false}},[open,n,s.loc.lat,s.loc.lng]);
+  findMosques(s.loc).then(l=>live&&setList(l)).catch(()=>{if(!live)return;if(PREVIEW&&Platform.OS==='web'){setList(EXAMPLE_MOSQUES);setExample(true)}else setErr(true)});return()=>{live=false}},[open,n,s.loc.lat,s.loc.lng]);
  const far=k=>k<1?`${Math.max(50,Math.round(k*20)*50)} m`:`${k.toFixed(1)} km`,small=(label,icon,go)=><Pressable key={label} accessibilityRole="button" onPress={()=>{haptic.tap();go()}} style={{minHeight:42,paddingHorizontal:14,borderRadius:21,flexDirection:'row',alignItems:'center',gap:7,backgroundColor:P.soft}}><Ic n={icon} s={16} c={P.clay}/><T style={{fontSize:14,fontWeight:'600'}}>{label}</T></Pressable>;
  return<Page open={open} close={close} title="Jumuʿah near you">
   <T serif style={{fontSize:28,lineHeight:34}}>Mosques near <T serif style={{fontSize:28,lineHeight:34,fontStyle:'italic',color:P.clay}}>{s.loc.name}</T></T>

@@ -1,0 +1,16 @@
+name: Phone preview
+
+# Publishes the app so it can be opened in Expo Go. Started by hand, not on every push.
+on:
+  workflow_dispatch: {}
+
+jobs:
+  publish:
+    name: Publish phone preview
+    type: update
+    environment: preview
+    env:
+      # Adds the "See another day" switch in Your space. Leave this out of release builds.
+      EXPO_PUBLIC_PREVIEW: '1'
+    params:
+      branch: ${{ github.ref_name || 'feedback-and-journeys' }}
