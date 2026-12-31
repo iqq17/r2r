@@ -1,0 +1,25 @@
+name: Website
+
+# Publishes the app to https://r2r.expo.app. Started by hand, not on every push.
+on:
+  workflow_dispatch: {}
+
+jobs:
+  publish:
+    name: Publish r2r.expo.app
+    environment: production
+    outputs:
+      deploy_json: ${{ steps.deploy.outputs.deploy_json }}
+    steps:
+      - uses: eas/checkout
+      - uses: eas/install_node_modules
+      - name: Build the website
+        run: npx expo export --platform web
+      - id: deploy
+        name: Publish
+        # --dev-domain makes this stop with an error if the project does not own r2r.expo.app.
+        run: |
+          set -eo pipefail
+          npx --yes eas-cli@28.5.0 deploy --prod --non-interactive --json --dev-domain r2r > deploy.json
+          cat deploy.json
+          set-output deploy_json "$(cat deploy.json | tr -d '\n')"
