@@ -2729,7 +2729,7 @@ function WudhuArticle({start,finish,close}){
  const c=P.isDark?WUDHU_COLORS.dark:WUDHU_COLORS.light,g=G.wudhu,W=WUDHU_ARTICLE;
  const sv=useRef(null),tops=useRef([]),seen=useRef(start||0),jumped=useRef(false);
  const sy=useSharedValue(0),total=useSharedValue(1);
- const barH=ins.top+56,pad=24,colW=Math.min(winW,600),archW=colW-pad*2,heroH=Math.round(Math.min(archW*1.15,winH*.6));
+ const barH=ins.top+56,pad=24,colW=Math.min(winW,600),archW=colW-pad*2,heroH=140;
  const onScroll=e=>{const{contentOffset:{y},contentSize:{height},layoutMeasurement:{height:vh}}=e.nativeEvent;sy.value=y;total.value=Math.max(1,height-vh);
   // A section counts as read once its heading passes the middle of the screen.
   let k=-1;tops.current.forEach((t,i)=>{if(t!=null&&t<y+vh*.5)k=i});
@@ -2738,7 +2738,6 @@ function WudhuArticle({start,finish,close}){
  const place=(i,y)=>{tops.current[i]=y;if(!jumped.current&&start>0&&i===start){jumped.current=true;requestAnimationFrame(()=>sv.current&&sv.current.scrollTo({y:Math.max(0,y-barH),animated:false}))}};
  const barStyle=useAnimatedStyle(()=>({opacity:interpolate(sy.value,[heroH-80,heroH],[0,1],Extrapolation.CLAMP)}));
  const progStyle=useAnimatedStyle(()=>({width:`${Math.min(100,Math.max(0,sy.value/total.value*100))}%`}));
- const heroStyle=useAnimatedStyle(()=>({transform:[{translateY:interpolate(sy.value,[0,heroH],[0,heroH*.18],Extrapolation.CLAMP)},{scale:interpolate(sy.value,[-200,0,heroH],[1.25,1.08,1.08],Extrapolation.CLAMP)}]}));
  // Photo frame: soft rounded photo with a tinted block offset behind it. side alternates for rhythm.
  const Frame=({h,side='right',w=archW,children,style})=>{const o=10,left=side==='left';
   return<View style={[{width:w,height:h,alignSelf:left?'flex-end':'flex-start',marginLeft:left?0:pad,marginRight:left?pad+o:0,marginBottom:o},style]}>
@@ -2753,11 +2752,7 @@ function WudhuArticle({start,finish,close}){
   <StatusBar barStyle={P.isDark?'light-content':'dark-content'}/>
   <ScrollView ref={sv} onScroll={onScroll} scrollEventThrottle={16} showsVerticalScrollIndicator={false} contentContainerStyle={{paddingBottom:ins.bottom+40}}>
    <View style={{width:'100%',maxWidth:600,alignSelf:'center'}}>
-    {/* Hero: full-bleed photo, title set below it */}
-    <Frame h={heroH} w={archW-10} style={{marginTop:barH+4}}>
-     <A.Image source={WUDHU_IMAGES[0]} accessibilityLabel="Preparing for wudhu beside a stone basin" resizeMode="cover" style={[{position:'absolute',top:0,left:0,width:'100%',height:'100%'},heroStyle]}/>
-    </Frame>
-    <View style={{paddingHorizontal:pad,paddingTop:30,alignItems:'center'}}>
+    <View style={{paddingHorizontal:pad,paddingTop:barH+28,alignItems:'center'}}>
      <Kicker>A GUIDE TO PURIFICATION</Kicker>
      <T serif style={{fontSize:48,lineHeight:54,color:c.ink,marginTop:8,letterSpacing:-.5,textAlign:'center'}}>Wudhu</T>
      <T style={{fontFamily:ARABIC_FONT,fontSize:26,lineHeight:40,color:c.accent}}>الوُضُوء</T>
@@ -2862,7 +2857,7 @@ function SalahArticle({pn,finish,close}){
  const[watch,setWatch]=useState(false),[name,setName]=useState(first),[cur,setCur]=useState(null),[allFatiha,setAllFatiha]=useState(false);
  const c=P.isDark?WUDHU_COLORS.dark:WUDHU_COLORS.light,g=G.salah,st=g.steps,S=SALAH_ARTICLE,meta=S.prayers[name],n=RK[name];
  const sv=useRef(null),tops=useRef({}),seen=useRef(0),sy=useSharedValue(0),total=useSharedValue(1);
- const barH=ins.top+56,pad=24,colW=Math.min(winW,600),fw=colW-pad*2,heroH=Math.round(Math.min(fw*1.1,winH*.56));
+ const barH=ins.top+56,pad=24,colW=Math.min(winW,600),fw=colW-pad*2,heroH=140;
  // Sections are keyed "r1".."r4" and "final"; the top bar follows whichever you are reading.
  const onScroll=e=>{const{contentOffset:{y},contentSize:{height},layoutMeasurement:{height:vh}}=e.nativeEvent;sy.value=y;total.value=Math.max(1,height-vh);
   let at=null;Object.entries(tops.current).sort((a,b)=>a[1]-b[1]).forEach(([k,t])=>{if(t<y+vh*.4)at=k});setCur(o=>o===at?o:at);
@@ -2871,7 +2866,6 @@ function SalahArticle({pn,finish,close}){
  const mark=k=>e=>{tops.current[k]=e.nativeEvent.layout.y};
  const barStyle=useAnimatedStyle(()=>({opacity:interpolate(sy.value,[heroH-80,heroH],[0,1],Extrapolation.CLAMP)}));
  const progStyle=useAnimatedStyle(()=>({width:`${Math.min(100,Math.max(0,sy.value/total.value*100))}%`}));
- const heroStyle=useAnimatedStyle(()=>({transform:[{translateY:interpolate(sy.value,[0,heroH],[0,heroH*.18],Extrapolation.CLAMP)},{scale:interpolate(sy.value,[-200,0,heroH],[1.25,1.08,1.08],Extrapolation.CLAMP)}]}));
  const speak=t=>{haptic.tap();sayArabic(t)};
  const switchTo=p=>{if(p===name)return;haptic.select();setName(p);setAllFatiha(false);setWatch(false);tops.current={};setCur(null);sv.current&&sv.current.scrollTo({y:0,animated:false})};
  const Say=p=><SalahSay c={c} speak={speak} {...p}/>;
@@ -2940,12 +2934,7 @@ function SalahArticle({pn,finish,close}){
   <StatusBar barStyle={P.isDark?'light-content':'dark-content'}/>
   <ScrollView ref={sv} onScroll={onScroll} scrollEventThrottle={16} showsVerticalScrollIndicator={false} contentContainerStyle={{paddingBottom:ins.bottom+48}}>
    <View style={{width:'100%',maxWidth:600,alignSelf:'center'}}>
-    {/* Hero */}
-    <View style={{marginTop:barH+4,marginLeft:pad,width:fw-10,height:heroH,marginBottom:10}}>
-     <View style={{position:'absolute',top:10,bottom:-10,left:10,right:-10,borderRadius:22,backgroundColor:c.block}}/>
-     <View style={{flex:1,borderRadius:22,overflow:'hidden',backgroundColor:c.tint}}><A.Image source={SALAH_IMAGES[1]} accessibilityLabel="Standing in prayer" resizeMode="cover" style={[{position:'absolute',top:0,left:0,width:'100%',height:'100%'},heroStyle]}/></View>
-    </View>
-    <View style={{paddingHorizontal:pad,paddingTop:32,alignItems:'center'}}>
+    <View style={{paddingHorizontal:pad,paddingTop:barH+28,alignItems:'center'}}>
      <Kicker>THE PRAYER</Kicker>
      <T serif style={{fontSize:50,lineHeight:56,color:c.ink,marginTop:8,letterSpacing:-.5}}>{name}</T>
      <T serif style={{fontSize:19,lineHeight:28,fontStyle:'italic',color:c.mut,marginTop:10,textAlign:'center'}}>{meta.when}. {words} units.</T>
