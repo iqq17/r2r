@@ -460,7 +460,7 @@ function heroWords(s,mood,path){
  if(phase==='iftar')return{hi:`Ramadan Mubarak${nm}.`,a:'The sun has set.',b:'Time to break your fast.'};
  if(ram)return{hi:`Ramadan Mubarak${nm}.`,a:`Day ${ram}.`,b:'Gently does it.'};
  if(s.mabrook&&Date.now()-s.mabrook<3*864e5)return{hi:`As-salamu alaykum${nm}.`,a:'Mabrook!',b:'Welcome to Islam.'};
- if(friday)return{hi:`Jumuʿah Mubarak${nm}.`,a:'Friday, the',b:'best day of the week.'};
+ if(friday)return{hi:`Jumuʿah Mubarak${nm}.`,a:'Friday, the',b:'best of days.'};
  return{hi:`As-salamu alaykum${nm}.`,a:path.head[0],b:path.head[1]};
 }
 function HeroWords({w}){return<>
@@ -480,30 +480,28 @@ function FastLine({from,to,at}){
  const p=Math.max(.02,Math.min(.98,(at-from)/(to-from))),W='#FFFFFF',lab={fontSize:12.5,lineHeight:17,color:'rgba(255,255,255,.92)'};
  return<View accessible accessibilityLabel={`Suhoor ended ${fmt(from)}, iftar ${fmt(to)}`} style={{marginTop:14,paddingHorizontal:4}}>
   <View style={{height:16,justifyContent:'center'}}><View style={{height:3,borderRadius:2,backgroundColor:'rgba(255,255,255,.34)'}}/><View style={{position:'absolute',left:0,width:`${p*100}%`,height:3,borderRadius:2,backgroundColor:W}}/><View style={{position:'absolute',left:`${p*100}%`,marginLeft:-8,width:16,height:16,borderRadius:8,backgroundColor:W,borderWidth:4,borderColor:R2R.red}}/></View>
-  <View style={{flexDirection:'row',justifyContent:'space-between',marginTop:5}}><T style={lab}>Suhoor ended {fmt(from)}</T><T style={lab}>Iftar {fmt(to)}</T></View></View>
+  <View style={{flexDirection:'row',justifyContent:'space-between',marginTop:5}}><T style={lab}>Suhoor</T><T style={lab}>Iftar</T></View></View>
 }
 function PrayerHero({path}){
  const{s,up,now,openGuide,setQiblaOpen,setMosques}=useContext(Ctx),ins=useSafeAreaInsets(),mood=dayMood(s,now),{d,st,ram,phase,friday}=mood,{next,cur,T:TM}=st;
- const mist=phase==='iftar'?['#6E2A2A','#9A4A40','#D08A66']:phase==='suhoor'?['#2A211F','#4A3730','#7A5A48']:cur&&cur.n==='Maghrib'?['#5B2B3A','#94484E','#CC8A68']:MIST[skyPhase(s.loc,d)]||MIST.day,hj=hijri(d);
+ const mist=phase==='iftar'?['#6E2A2A','#9A4A40','#D08A66']:phase==='suhoor'?['#2A211F','#4A3730','#7A5A48']:cur&&cur.n==='Maghrib'?['#5B2B3A','#94484E','#CC8A68']:MIST[skyPhase(s.loc,d)]||MIST.day;
  const span=TM.Isha-TM.Fajr,tOf=x=>Math.max(0,Math.min(1,(x-TM.Fajr)/span)),R=104,C=120;
  const pt=t=>{const a=(-90+t*330)*Math.PI/180;return[C+R*Math.cos(a),C+R*Math.sin(a)]},[sx,sy]=pt(tOf(d));
- const jum=friday&&((cur&&cur.n==='Dhuhr')||next.n==='Dhuhr'),until=cur&&cur.n==='Isha'?(d<TM.Fajr?`You can pray until Fajr at ${fmt(cur.e)}`:'It’s best to pray before midnight'):cur&&cur.n==='Fajr'?`You can pray until sunrise at ${fmt(cur.e)}`:cur&&`You can pray until ${ORDER[ORDER.indexOf(cur.n)+1]} at ${fmt(cur.e)}`;
- /* The face shows either a prayer that can be prayed now, or the time of what comes next. */
- const face=phase==='suhoor'?{t:TM.Fajr,k:'SUHOOR',l:`Until ${fmt(TM.Fajr)}`,sub:`${longDur(TM.Fajr-d)} left, then Fajr`}
-  :phase==='fasting'?{t:TM.Maghrib,k:'FASTING TODAY',l:'Iftar',sub:`in ${longDur(TM.Maghrib-d)}`}
-  :phase==='iftar'?{w:'Iftar',k:`DAY ${ram} DONE`,l:'It’s iftar time',sub:`Maghrib until ${fmt(TM.Isha)}`}
-  :jum&&!cur?{t:next.t,k:'NEXT',l:'Jumuʿah',sub:`in ${dur(next.t-now)} · khutbah times vary by mosque`,more:'Sisters may attend, or pray Dhuhr at home.'}
-  :cur?{w:jum?'Jumuʿah':cur.n,k:`IT’S ${(jum?'Jumuʿah':cur.n).toUpperCase()} TIME`,l:until,sub:cur.n==='Isha'?`Next: Fajr at ${fmt(next.t)}`:null,more:jum?'Sisters may attend, or pray Dhuhr at home.':null}
-  :{t:next.t,k:'NEXT PRAYER',l:next.n,sub:`in ${longDur(next.t-now)}`};
+ const jum=friday&&((cur&&cur.n==='Dhuhr')||next.n==='Dhuhr');
+ /* The ring shows a prayer that can be prayed now, or the time of what comes next. One short line under it says the rest. */
+ const face=phase==='suhoor'?{t:TM.Fajr,l:`${longDur(TM.Fajr-d)} left to eat`}
+  :phase==='fasting'?{t:TM.Maghrib,l:`Iftar in ${longDur(TM.Maghrib-d)}`}
+  :phase==='iftar'?{w:'Iftar',l:`Day ${ram} done`}
+  :cur?{w:jum?'Jumuʿah':cur.n,l:cur.n==='Isha'&&d>=TM.Fajr?'Best before midnight':`Until ${cur.n==='Isha'?'Fajr':cur.n==='Fajr'?'sunrise':ORDER[ORDER.indexOf(cur.n)+1]} at ${fmt(cur.e)}`}
+  :{t:next.t,l:`${jum?'Jumuʿah':next.n} in ${longDur(next.t-now)}`};
  const two=n=>String(n).padStart(2,'0'),on=(cur||next).n;
  return<View style={{marginHorizontal:-20,marginTop:-(ins.top+14),borderBottomLeftRadius:34,borderBottomRightRadius:34,overflow:'hidden'}}>
   <MistBg colors={mist} id="homemist"/><View style={{...StyleSheet.absoluteFillObject,backgroundColor:'rgba(38,30,42,.24)'}}/>
   <View style={{paddingTop:ins.top+14,paddingHorizontal:22,paddingBottom:22}}>
    <HeroTop bell/>
    <HeroWords w={heroWords(s,mood,path)}/>
-   <T style={{fontSize:13,color:'rgba(255,255,255,.85)',textAlign:'center',marginTop:5}}>{d.toLocaleDateString('en-GB',{weekday:'long',day:'numeric',month:'long'})}{hj?` · ${hj.replace(/ AH$/,'')}`:''}</T>
 
-   <View style={{alignSelf:'center',width:164,height:164,marginTop:8,alignItems:'center',justifyContent:'center'}}>
+   <View style={{alignSelf:'center',width:164,height:164,marginTop:14,alignItems:'center',justifyContent:'center'}}>
     <Svg style={StyleSheet.absoluteFill} width="164" height="164" viewBox="0 0 240 240">
      <Circle cx={C} cy={C} r={R} fill="none" stroke="rgba(255,255,255,.32)" strokeWidth="1"/>
      {ORDER.map(n=>{const[x,y]=pt(tOf(TM[n]));return<Circle key={n} cx={x} cy={y} r={n===on?3.4:2.2} fill={n===on?'#FFFFFF':'rgba(255,255,255,.55)'}/>})}
@@ -517,10 +515,7 @@ function PrayerHero({path}){
      <T serif style={{fontSize:23,lineHeight:28,fontStyle:'italic',color:'rgba(255,255,255,.95)'}}>now</T>
     </>}
    </View>
-   <T style={{fontSize:11,fontWeight:'700',letterSpacing:1.5,color:'rgba(255,255,255,.88)',textAlign:'center',marginTop:8}}>{face.k} · {s.loc.name.toUpperCase()}</T>
-   <T style={{fontSize:17,lineHeight:23,fontWeight:'600',color:'#FFFFFF',textAlign:'center',marginTop:3}}>{face.l}</T>
-   {face.sub&&<T style={{fontSize:13,lineHeight:18,color:'rgba(255,255,255,.88)',textAlign:'center',marginTop:2}}>{face.sub}</T>}
-   {face.more&&<T style={{fontSize:13,lineHeight:18,color:'rgba(255,255,255,.88)',textAlign:'center'}}>{face.more}</T>}
+   <T style={{fontSize:16,lineHeight:22,fontWeight:'500',color:'#FFFFFF',textAlign:'center',marginTop:10}}>{face.l}</T>
 
    {phase==='fasting'&&<FastLine from={TM.Fajr} to={TM.Maghrib} at={d}/>}
    <View style={{flexDirection:'row',marginTop:14}}>
