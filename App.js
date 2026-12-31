@@ -502,12 +502,12 @@ function PrayerHero({path}){
  const span=TM.Isha-TM.Fajr,tOf=x=>Math.max(0,Math.min(1,(x-TM.Fajr)/span)),R=104,C=120;
  const pt=t=>{const a=(-90+t*330)*Math.PI/180;return[C+R*Math.cos(a),C+R*Math.sin(a)]},[sx,sy]=pt(tOf(d));
  const jum=friday&&((cur&&cur.n==='Dhuhr')||next.n==='Dhuhr');
- /* The ring shows a prayer that can be prayed now, or the time of what comes next. One short line under it says the rest. */
- const face=phase==='suhoor'?{t:TM.Fajr,l:`${longDur(TM.Fajr-d)} left to eat`}
-  :phase==='fasting'?{t:TM.Maghrib,l:`Iftar in ${longDur(TM.Maghrib-d)}`}
+ /* The ring shows a prayer that can be prayed now, or else the live time where the person is. The line under it says what comes next. */
+ const face=phase==='suhoor'?{t:d,l:`${longDur(TM.Fajr-d)} left to eat`}
+  :phase==='fasting'?{t:d,l:`Iftar in ${longDur(TM.Maghrib-d)}`}
   :phase==='iftar'?{w:'Iftar',l:`Day ${ram} done`}
   :cur?{w:jum?'Jumuʿah':cur.n,l:cur.n==='Isha'&&d>=TM.Fajr?'Best before midnight':`Until ${cur.n==='Isha'?'Fajr':cur.n==='Fajr'?'sunrise':ORDER[ORDER.indexOf(cur.n)+1]} at ${fmt(cur.e)}`}
-  :{t:next.t,l:`${jum?'Jumuʿah':next.n} in ${longDur(next.t-now)}`};
+  :{t:d,l:`${jum?'Jumuʿah':next.n} in ${longDur(next.t-now)}`};
  const on=(cur||next).n;
  return<View style={{marginHorizontal:-20,marginTop:-(ins.top+14),borderBottomLeftRadius:34,borderBottomRightRadius:34,overflow:'hidden'}}>
   <MistBg colors={mist} id="homemist"/><View style={{...StyleSheet.absoluteFillObject,backgroundColor:'rgba(38,30,42,.24)'}}/>
@@ -1218,7 +1218,8 @@ function App(){
   if(!n.useGps&&!n.locSet&&(n.loc.name==='London'||n.loc.guess)){const g=guessCity();if(g)n.loc={...g,guess:true};else n.loc={...n.loc,guess:true}}
   if(!n.loc.cc){const c=nearestCity(n.loc.lat,n.loc.lng);n.loc={...n.loc,cc:c.cc,tz:n.useGps?null:c.tz}}set(n);AsyncStorage.setItem('st',JSON.stringify(n));if(!n.onboarded&&!n.name)setOnboard(true)})},[]);
  const up=useCallback(p=>set(o=>{const n={...o,...(typeof p==='function'?p(o):p)};AsyncStorage.setItem('st',JSON.stringify(n));return n}),[]);
- useEffect(()=>{const t=setInterval(()=>setNow(Date.now()),15000);return()=>clearInterval(t)},[]);
+ /* Ticks on the clock's own quarter minutes, so the time on screen changes when the phone's does. */
+ useEffect(()=>{let t;const tick=()=>{t=setTimeout(()=>{setNow(Date.now());tick()},15000-Date.now()%15000+20)};tick();return()=>clearTimeout(t)},[]);
  const lastFix=useRef(0),setPlace=useCallback(async c=>{const near=nearestCity(c.latitude,c.longitude);let name=near.km<60?near.name:'Your location',cc=near.cc;
   try{const[a]=await Location.reverseGeocodeAsync(c);name=a?.city||a?.subregion||a?.region||name;cc=a?.isoCountryCode||cc}catch(e){}
   lastFix.current=Date.now();up({useGps:true,locSet:true,loc:{lat:c.latitude,lng:c.longitude,name,cc,tz:null}})},[up]);
