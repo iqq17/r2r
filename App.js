@@ -430,6 +430,13 @@ function MistBg({colors,id}){
   <Circle cx="18" cy="70" r="38" fill={`url(#${id}m)`}/><Circle cx="88" cy="28" r="30" fill={`url(#${id}m)`}/>
  </Svg>
 }
+/* A woven prayer mat with its arch, drawn to match the outline icons. */
+const MatIcon=({s=24,c})=><Svg width={s} height={s} viewBox="0 0 24 24" fill="none" stroke={c} strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"><Path d="M4.5 4.5h15v15h-15z"/><Path d="M8.5 19.5v-6c0-2.4 2-3 3.5-5.2 1.5 2.2 3.5 2.8 3.5 5.2v6"/><Path d="M6.5 2v2.5M12 2v2.5M17.5 2v2.5M6.5 19.5V22M12 19.5V22M17.5 19.5V22"/></Svg>;
+/* Round button for the Today header: an icon, one word under it, and the full sentence for screen readers. */
+const Disc=({icon,mat,label,say,solid,onPress})=>{const ink=solid?'#2E2A2A':'#FFFFFF';return<Pressable accessibilityRole="button" accessibilityLabel={say||label} onPress={()=>{haptic.tap();onPress()}} style={{minWidth:76,alignItems:'center'}}>
+ <View style={{width:54,height:54,borderRadius:27,alignItems:'center',justifyContent:'center',backgroundColor:solid?'#FFFFFF':'rgba(255,255,255,.14)',borderWidth:solid?0:1,borderColor:'rgba(255,255,255,.5)'}}>{mat?<MatIcon s={25} c={ink}/>:<Ic n={icon} s={23} c={ink}/>}</View>
+ <T style={{fontSize:13,lineHeight:18,fontWeight:'500',color:'#FFFFFF',marginTop:7}}>{label}</T>
+</Pressable>};
 const Pill=({label,icon,solid,onPress,ink='#2E2A2A'})=><Pressable accessibilityRole="button" onPress={()=>{haptic.tap();onPress()}} style={{height:46,paddingHorizontal:14,borderRadius:23,flexDirection:'row',alignItems:'center',justifyContent:'center',gap:8,backgroundColor:solid?'#FFFFFF':'rgba(38,30,42,.3)',borderWidth:solid?0:1,borderColor:'rgba(255,255,255,.55)'}}>
  {icon&&<Ic n={icon} s={16} c={solid?ink:'#FFFFFF'}/>}<T style={{fontSize:15,fontWeight:'500',color:solid?ink:'#FFFFFF'}}>{label}</T>
 </Pressable>;
@@ -524,9 +531,11 @@ function PrayerHero({path}){
      <T style={{fontSize:14,marginTop:2,color:'#FFFFFF',fontWeight:hi?'700':'400',fontVariant:['tabular-nums']}}>{fmt(TM[n])}</T>
     </View>})}
    </View>
-   <View style={{flexDirection:'row',justifyContent:'center',flexWrap:'wrap',gap:8,marginTop:14}}>
-    {jum?<Pill solid icon="location-outline" label="Mosques near you" onPress={()=>setMosques(true)}/>:phase==='suhoor'?<Pill solid={!s.remEnd} icon={s.remEnd?'checkmark':'notifications-outline'} label={s.remEnd?`Reminder set for ${fmt(new Date(+TM.Fajr-6e5))}`:'Remind me 10 minutes before'} onPress={()=>up({remEnd:!s.remEnd})}/>:path.id==='new'?<Pill solid label={`Pray ${on} with the guide`} onPress={()=>openGuide('salah',on)}/>:null}
-    <Pill icon="compass-outline" label="Qibla" onPress={()=>setQiblaOpen(true)}/>
+   <View style={{flexDirection:'row',justifyContent:'center',gap:14,marginTop:18}}>
+    {jum?<Disc solid icon="location-outline" label="Mosques" say="Mosques near you" onPress={()=>setMosques(true)}/>
+     :phase==='suhoor'?<Disc solid={!s.remEnd} icon={s.remEnd?'checkmark':'notifications-outline'} label={s.remEnd?`Set for ${fmt(new Date(+TM.Fajr-6e5))}`:'Remind me'} say={s.remEnd?`Reminder set for ${fmt(new Date(+TM.Fajr-6e5))}. Tap to turn it off`:'Remind me 10 minutes before suhoor ends'} onPress={()=>up({remEnd:!s.remEnd})}/>
+     :path.id==='new'?<Disc solid mat label="Pray" say={`Pray ${on} with the guide`} onPress={()=>openGuide('salah',on)}/>:null}
+    <Disc icon="compass-outline" label="Qibla" say="Find the Qibla" onPress={()=>setQiblaOpen(true)}/>
    </View>
   </View>
  </View>
