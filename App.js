@@ -1,5 +1,5 @@
-import React,{createContext,useCallback,useContext,useEffect,useRef,useState} from 'react';
-import {useWindowDimensions,View,Text,ScrollView,Pressable as RNPressable,Modal,TextInput,Platform,useColorScheme,Switch,StatusBar,Image,StyleSheet,Linking,Alert} from 'react-native';
+import React,{createContext,useCallback,useContext,useEffect,useMemo,useRef,useState} from 'react';
+import {useWindowDimensions,View,Text,ScrollView,Pressable as RNPressable,Modal,TextInput,Platform,useColorScheme,Switch,StatusBar,Image,StyleSheet,Linking,Alert,AppState,KeyboardAvoidingView} from 'react-native';
 import {SafeAreaProvider,useSafeAreaInsets} from 'react-native-safe-area-context';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import * as Location from 'expo-location';
@@ -13,7 +13,10 @@ import {Amiri_400Regular,Amiri_700Bold} from '@expo-google-fonts/amiri';
 import {Inter_200ExtraLight,Inter_300Light,Inter_400Regular,Inter_500Medium,Inter_600SemiBold,Inter_700Bold,Inter_800ExtraBold} from '@expo-google-fonts/inter';
 import Svg,{Circle,G as SG,Path,Text as SText,Defs,LinearGradient as SLinear,RadialGradient as SRadial,Stop,Rect} from 'react-native-svg';
 import {Ionicons,MaterialCommunityIcons,Feather} from '@expo/vector-icons';
-import {times,pst,qibla,distKm,ORDER,RK,G,MODS,QUOTES,FATIHA,SALAWAT,WUDHU_ARTICLE,SALAH_ARTICLE,SALAH_VIDEO} from './lib/core';
+import {times,pst,ORDER,METHODS,methodOf,asrOf} from './lib/prayer';
+import {searchCities,suggestCities,guessCity,nearestCity,countryName,deviceTz} from './lib/cities';
+import {declination} from './lib/north';
+import {qibla,distKm,RK,G,MODS,QUOTES,FATIHA,SALAWAT,WUDHU_ARTICLE,SALAH_ARTICLE,SALAH_VIDEO} from './lib/core';
 import {COURSE} from './lib/learning';
 import {STORIES,AYAHS,ayahOfDay} from './lib/content';
 import {FEELINGS,ROUTINES,duaById,routineForNow} from './lib/duas';
@@ -26,7 +29,7 @@ import {FIQH,SITUATIONS} from './lib/fiqh';
 import {RAMADAN,IFTAR_DUA} from './lib/ramadan';
 import {DUA_UNIT,DUA_TRY} from './lib/duaSteps';
 import {findMosques,EXAMPLE_MOSQUES} from './lib/mosques';
-import {PATHS,pathOf,practises,SECOND,CITIES,TRY_TODAY} from './lib/journeys';
+import {PATHS,pathOf,practises,SECOND,TRY_TODAY} from './lib/journeys';
 import {COMMUNITY,waLink,ramadanDay} from './lib/community';
 import {findStarter,STARTER_QUESTIONS} from './lib/starterQuestions';
 import {PACES,paceById,setPace,sayArabic,phrasesOf,reciteOf} from './lib/recite';
@@ -82,7 +85,7 @@ const makeP=(tab,mode)=>{if((tab==='home'||tab==='worship'||tab==='prayer'||tab=
  if(mode==='dark')return{isDark:true,glass:true,bg:t.shade,shade:t.shade,card:'rgba(255,255,255,.10)',line:'rgba(255,255,255,.15)',soft:'rgba(255,255,255,.11)',ink:'#FBF7F2',mut:'rgba(251,247,242,.8)',clay:t.accent,dk:'#FBF7F2',dkt:t.shade,tab:'rgba(10,8,7,.62)',seg:'rgba(10,8,7,.38)'};
  return{isDark:false,glass:true,bg:t.shade,shade:t.shade,card:'rgba(255,255,255,.66)',line:rgba(t.ink,.10),soft:rgba(t.ink,.06),ink:t.ink,mut:rgba(t.ink,.78),clay:t.accent,dk:t.ink,dkt:'#fff',tab:'rgba(255,255,255,.72)',seg:'rgba(255,255,255,.55)'}};
 const SERIF=Platform.select({ios:'Georgia',android:'serif',web:'Georgia',default:'serif'});
-const DEF={name:'',first:Date.now(),done:[],prog:{},prayed:{},rem:false,loc:{lat:51.5074,lng:-0.1278,name:'London'},order:null,asked:[],quranVerse:0,quranBookmarks:[],quranAyahSaved:false,quranTafseerProgress:1,days:[],fatihaProg:0,lessons:{}};
+const DEF={name:'',first:Date.now(),done:[],prog:{},prayed:{},rem:false,loc:{lat:51.5074,lng:-0.1278,name:'London',cc:'GB',tz:'Europe/London'},order:null,asked:[],quranVerse:0,quranBookmarks:[],quranAyahSaved:false,quranTafseerProgress:1,days:[],fatihaProg:0,lessons:{}};
 const SALAH_IMAGES=[
  require('./assets/prayer-takbir-start.jpg'),
  require('./assets/prayer-qiyam-folded.jpg'),
@@ -121,7 +124,11 @@ const QURAN_TAFSEER=[
  {title:'The path of those blessed',text:'The final verse asks for the path of those given favour and for protection from going astray. It invites reflection on the company and choices that shape us.'}
 ];
 const Ctx=createContext();
-const fmt=d=>d.toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit'});
+/* Times are shown on the clock of the place they are for. A phone in London looking at Toronto sees Toronto's times. */
+let PLACE_TZ=null;
+const fmt=d=>{const o={hour:'2-digit',minute:'2-digit'};if(PLACE_TZ)try{return d.toLocaleTimeString('en-GB',{...o,timeZone:PLACE_TZ})}catch(e){}return d.toLocaleTimeString('en-GB',o)};
+const hm=d=>fmt(d).split(':');
+const dayName=d=>{const o={weekday:'short',day:'numeric',month:'long'};if(PLACE_TZ)try{return d.toLocaleDateString('en-GB',{...o,timeZone:PLACE_TZ})}catch(e){}return d.toLocaleDateString('en-GB',o)};
 const dur=ms=>{const m=Math.max(0,Math.round(ms/6e4));return m>=60?`${Math.floor(m/60)}h ${m%60}m`:`${m}m`};
 const dkey=d=>`${d.getFullYear()}-${d.getMonth()+1}-${d.getDate()}`;
 
@@ -501,7 +508,7 @@ function PrayerHero({path}){
   :phase==='iftar'?{w:'Iftar',l:`Day ${ram} done`}
   :cur?{w:jum?'Jumuʿah':cur.n,l:cur.n==='Isha'&&d>=TM.Fajr?'Best before midnight':`Until ${cur.n==='Isha'?'Fajr':cur.n==='Fajr'?'sunrise':ORDER[ORDER.indexOf(cur.n)+1]} at ${fmt(cur.e)}`}
   :{t:next.t,l:`${jum?'Jumuʿah':next.n} in ${longDur(next.t-now)}`};
- const two=n=>String(n).padStart(2,'0'),on=(cur||next).n;
+ const on=(cur||next).n;
  return<View style={{marginHorizontal:-20,marginTop:-(ins.top+14),borderBottomLeftRadius:34,borderBottomRightRadius:34,overflow:'hidden'}}>
   <MistBg colors={mist} id="homemist"/><View style={{...StyleSheet.absoluteFillObject,backgroundColor:'rgba(38,30,42,.24)'}}/>
   <View style={{paddingTop:ins.top+14,paddingHorizontal:22,paddingBottom:22}}>
@@ -515,8 +522,8 @@ function PrayerHero({path}){
      <Circle cx={sx} cy={sy} r="10" fill="#FFFFFF" opacity=".18"/><Circle cx={sx} cy={sy} r="4.5" fill="#FFFFFF"/>
     </Svg>
     {face.t?<>
-     <T style={{...THIN,fontSize:46,lineHeight:49,color:'#FFFFFF',fontVariant:['tabular-nums'],letterSpacing:-1}}>{two(face.t.getHours())}</T>
-     <T style={{...THIN,fontSize:46,lineHeight:49,color:'rgba(255,255,255,.72)',fontVariant:['tabular-nums'],letterSpacing:-1}}>{two(face.t.getMinutes())}</T>
+     <T style={{...THIN,fontSize:46,lineHeight:49,color:'#FFFFFF',fontVariant:['tabular-nums'],letterSpacing:-1}}>{hm(face.t)[0]}</T>
+     <T style={{...THIN,fontSize:46,lineHeight:49,color:'rgba(255,255,255,.72)',fontVariant:['tabular-nums'],letterSpacing:-1}}>{hm(face.t)[1]}</T>
     </>:<>
      <T style={{...THIN,fontSize:face.w.length>6?31:37,lineHeight:44,color:'#FFFFFF',letterSpacing:-1}}>{face.w}</T>
      <T serif style={{fontSize:23,lineHeight:28,fontStyle:'italic',color:'rgba(255,255,255,.95)'}}>now</T>
@@ -776,7 +783,7 @@ function QiblaSheet({open,close}){return<Sheet open={open} onClose={close}><Qibl
 /* ---------- Worship (Dec 23 v2): calm and decluttered, same language as Home ---------- */
 const PRAYER_MIST={Fajr:'dawn',Dhuhr:'day',Asr:'afternoon',Maghrib:'dusk',Isha:'night'};
 function Worship(){
- const{P,s,up,now,setSheet,openGuide,setQiblaOpen,locate}=useContext(Ctx),d=new Date(now),st=pst(s.loc,d),{cur,next,T:TM}=st,on=(cur||next).n,dk=dkey(d),q=Math.round(qibla(s.loc));
+ const{P,s,up,now,setSheet,openGuide,setQiblaOpen}=useContext(Ctx),[placeOpen,setPlaceOpen]=useState(null),d=new Date(now),st=pst(s.loc,d),{cur,next,T:TM}=st,on=(cur||next).n,dk=dkey(d),q=Math.round(qibla(s.loc));
  const prayedN=ORDER.filter(n=>s.prayed[dk+n]).length;
  const Row=({n,i})=>{const passed=TM[n]<=d,done=!!s.prayed[dk+n],isNext=n===next.n,mist=MIST[PRAYER_MIST[n]];
   return<View style={{flexDirection:'row',alignItems:'center',gap:14,paddingVertical:14,borderTopWidth:i?StyleSheet.hairlineWidth*2:0,borderColor:P.line}}>
@@ -794,8 +801,8 @@ function Worship(){
   </View>};
  return<View style={{marginHorizontal:2}}>
   <T style={{fontSize:34,lineHeight:40,fontWeight:'600',letterSpacing:-.6,marginTop:6}}>Worship</T>
-  <Pressable accessibilityRole="button" onPress={()=>{haptic.tap();locate(true)}} style={{flexDirection:'row',alignItems:'center',gap:6,marginTop:6,alignSelf:'flex-start'}}>
-   <Ic n="location-outline" s={14} c={P.mut}/><M style={{fontSize:14}}>{s.loc.name} · {d.toLocaleDateString('en-GB',{weekday:'long',day:'numeric',month:'long'})}</M>
+  <Pressable accessibilityRole="button" accessibilityLabel={`Prayer times for ${s.loc.name}. Change place`} onPress={()=>{haptic.tap();setPlaceOpen('city')}} style={{flexDirection:'row',alignItems:'center',gap:6,marginTop:6,minHeight:32,alignSelf:'flex-start'}}>
+   <Ic n="location-outline" s={14} c={s.loc.guess?P.clay:P.mut}/><M style={{fontSize:14}}>{s.loc.name}{s.loc.guess?' (our guess)':''} · {dayName(d)}</M>
   </Pressable>
 
   <View style={{flexDirection:'row',alignItems:'baseline',justifyContent:'space-between',marginTop:30,marginBottom:10}}>
@@ -817,7 +824,7 @@ function Worship(){
   <HomeCard style={{paddingVertical:4}}>
    <Pressable accessibilityRole="button" onPress={()=>{haptic.tap();setQiblaOpen(true)}} style={{flexDirection:'row',alignItems:'center',gap:14,paddingVertical:14}}>
     <View style={{width:40,height:40,borderRadius:20,backgroundColor:P.soft,alignItems:'center',justifyContent:'center'}}><Ic n="compass-outline" s={19} c={P.clay}/></View>
-    <View style={{flex:1}}><T style={{fontSize:16,fontWeight:'600'}}>Qibla</T><M style={{fontSize:13}}>{q}° from north</M></View>
+    <View style={{flex:1}}><T style={{fontSize:16,fontWeight:'600'}}>Qibla</T><M style={{fontSize:13}}>{q}° from true north</M></View>
     <Ic n="chevron-forward" s={17} c={P.mut}/>
    </Pressable>
    <View style={{flexDirection:'row',alignItems:'center',gap:14,paddingVertical:14,borderTopWidth:StyleSheet.hairlineWidth*2,borderColor:P.line}}>
@@ -826,7 +833,9 @@ function Worship(){
     <Switch accessibilityLabel="Prayer reminders" value={!!s.rem} onValueChange={v=>{haptic.select();v?setSheet('reminders'):up({rem:false})}} trackColor={{true:P.clay,false:P.line}}/>
    </View>
   </HomeCard>
-  <M style={{fontSize:12,lineHeight:18,textAlign:'center',marginTop:18,marginBottom:20,paddingHorizontal:20}}>Times are calculated for {s.loc.name}. Your local mosque’s timetable may differ by a few minutes.</M>
+  <M style={{fontSize:12,lineHeight:18,textAlign:'center',marginTop:18,paddingHorizontal:20}}>{s.loc.name}, {METHODS[methodOf(s.loc)].n} method. Your mosque’s timetable may differ by a few minutes.</M>
+  <Pressable accessibilityRole="button" onPress={()=>{haptic.tap();setPlaceOpen('method')}} style={{minHeight:44,justifyContent:'center',alignItems:'center',marginBottom:12}}><T style={{fontSize:14,fontWeight:'600',color:P.clay}}>Match my mosque</T></Pressable>
+  <PlaceSheet open={placeOpen==='city'} close={()=>setPlaceOpen(null)}/><MethodSheet open={placeOpen==='method'} close={()=>setPlaceOpen(null)}/>
  </View>
 }
 
@@ -1199,30 +1208,38 @@ function SurahReader({n,close}){
 export default function Root(){const[fontsReady]=useFonts({Amiri_400Regular,Amiri_700Bold,Lora_400Regular,Lora_500Medium,Lora_600SemiBold,Lora_700Bold,Lora_400Regular_Italic,Lora_500Medium_Italic,Inter_200ExtraLight,Inter_300Light,Inter_400Regular,Inter_500Medium,Inter_600SemiBold,Inter_700Bold,Inter_800ExtraBold});if(!fontsReady)return null;return<SafeAreaProvider><ReducedMotionConfig mode={ReduceMotion.System}/><App/></SafeAreaProvider>}
 function App(){
  const sys=useColorScheme(),ins=useSafeAreaInsets(),sy=useSharedValue(0),onScroll=useAnimatedScrollHandler(e=>{sy.value=e.contentOffset.y});
- const{height:winH}=useWindowDimensions(),[onboard,setOnboard]=useState(false),[s,set]=useState(null),[tab,setTab]=useState('home'),[now,setNow]=useState(Date.now()),[guide,setGuide]=useState(null),[sheet,setSheet]=useState(null),[questionForm,setQuestionForm]=useState(false),[learnView,setLearnView]=useState('path'),[celebrate,setCelebrate]=useState(null),[lessonId,setLessonId]=useState(null),[article,setArticle]=useState(null),[shelf,setShelf]=useState(null),[qiblaOpen,setQiblaOpen]=useState(false),[space,setSpace]=useState(false),[talk,setTalk]=useState(false),[mosques,setMosques]=useState(false),[ramOpen,setRamOpen]=useState(false),[scene,setScene]=useState(null);
+ const{height:winH}=useWindowDimensions(),[onboard,setOnboard]=useState(false),[raw,set]=useState(null),[tab,setTab]=useState('home'),[now,setNow]=useState(Date.now()),[guide,setGuide]=useState(null),[sheet,setSheet]=useState(null),[questionForm,setQuestionForm]=useState(false),[learnView,setLearnView]=useState('path'),[celebrate,setCelebrate]=useState(null),[lessonId,setLessonId]=useState(null),[article,setArticle]=useState(null),[shelf,setShelf]=useState(null),[qiblaOpen,setQiblaOpen]=useState(false),[space,setSpace]=useState(false),[talk,setTalk]=useState(false),[mosques,setMosques]=useState(false),[ramOpen,setRamOpen]=useState(false),[scene,setScene]=useState(null);
+ /* Everything that shows a prayer time reads s.loc, so the chosen method travels with it. */
+ const s=useMemo(()=>raw&&{...raw,loc:{...raw.loc,calc:raw.calc}},[raw]);PLACE_TZ=s&&s.loc.tz||null;
  useEffect(()=>{sy.value=0},[tab,learnView]);
  const mode='light',dark=mode==='dark',P=makeP(tab,mode),navMuted=P.isDark?'#C9C1B8':P.mut;
- useEffect(()=>{AsyncStorage.getItem('st').then(v=>{const n={...DEF,...(v?JSON.parse(v):{})};if(n.useGps==null)n.useGps=!!(v&&n.loc.name!=='London');set(n);AsyncStorage.setItem('st',JSON.stringify(n));if(!n.onboarded&&!n.name)setOnboard(true)})},[]);
+ useEffect(()=>{AsyncStorage.getItem('st').then(v=>{const n={...DEF,...(v?JSON.parse(v):{})};if(n.useGps==null)n.useGps=!!(v&&n.loc.name!=='London');
+  /* Nobody has said where they are yet: start from the phone's time zone, never from London for everyone. */
+  if(!n.useGps&&!n.locSet&&(n.loc.name==='London'||n.loc.guess)){const g=guessCity();if(g)n.loc={...g,guess:true};else n.loc={...n.loc,guess:true}}
+  if(!n.loc.cc){const c=nearestCity(n.loc.lat,n.loc.lng);n.loc={...n.loc,cc:c.cc,tz:n.useGps?null:c.tz}}set(n);AsyncStorage.setItem('st',JSON.stringify(n));if(!n.onboarded&&!n.name)setOnboard(true)})},[]);
  const up=useCallback(p=>set(o=>{const n={...o,...(typeof p==='function'?p(o):p)};AsyncStorage.setItem('st',JSON.stringify(n));return n}),[]);
  useEffect(()=>{const t=setInterval(()=>setNow(Date.now()),15000);return()=>clearInterval(t)},[]);
+ const lastFix=useRef(0),setPlace=useCallback(async c=>{const near=nearestCity(c.latitude,c.longitude);let name=near.km<60?near.name:'Your location',cc=near.cc;
+  try{const[a]=await Location.reverseGeocodeAsync(c);name=a?.city||a?.subregion||a?.region||name;cc=a?.isoCountryCode||cc}catch(e){}
+  lastFix.current=Date.now();up({useGps:true,locSet:true,loc:{lat:c.latitude,lng:c.longitude,name,cc,tz:null}})},[up]);
  const locate=useCallback(async(manual)=>{try{
-  const{status}=await Location.requestForegroundPermissionsAsync();if(status!=='granted'){manual&&alert('Allow location access to get accurate prayer times and qibla.');return}
-  const p=await Location.getCurrentPositionAsync({accuracy:Location.Accuracy.Balanced});let name='Your location';
-  try{const[a]=await Location.reverseGeocodeAsync(p.coords);name=a?.city||a?.subregion||a?.region||name}catch(e){}
-  up({useGps:true,loc:{lat:p.coords.latitude,lng:p.coords.longitude,name}})}catch(e){manual&&alert('Couldn’t get your location.')}},[up]);
- /* Location is only used once someone has chosen it. */
+  const{status}=await(manual?Location.requestForegroundPermissionsAsync():Location.getForegroundPermissionsAsync());if(status!=='granted'){manual&&alert('To use your location, allow it in your phone’s settings. You can also search for your city.');return false}
+  const old=await Location.getLastKnownPositionAsync({maxAge:6e5,requiredAccuracy:3000}).catch(()=>null);if(old)await setPlace(old.coords);
+  const p=await Location.getCurrentPositionAsync({accuracy:Location.Accuracy.Balanced});await setPlace(p.coords);return true}catch(e){manual&&alert('We couldn’t find your location. You can search for your city instead.');return false}},[setPlace]);
+ /* Location is only used once someone has chosen it. It is checked again when they come back to the app, so times follow them when they travel. */
  useEffect(()=>{if(s&&s.useGps)locate(false)},[!!s&&!!s.useGps]);
+ useEffect(()=>{const sub=AppState.addEventListener('change',x=>{if(x!=='active')return;setNow(Date.now());if(s&&s.useGps&&Date.now()-lastFix.current>6e5)locate(false)});return()=>sub.remove()},[!!s&&!!s.useGps,locate]);
  useEffect(()=>{if(!s||Platform.OS==='web')return;(async()=>{try{for(const q of await Notifications.getAllScheduledNotificationsAsync())if(!String(q.identifier).startsWith('later-'))await Notifications.cancelScheduledNotificationAsync(q.identifier);if(!s.rem&&!s.remEnd)return;
   const r=await Notifications.requestPermissionsAsync();if(r.status!=='granted'){up({rem:false,remEnd:false});return}
   await Notifications.setNotificationCategoryAsync('prayer',[{identifier:'guide',buttonTitle:'Pray with guide',options:{opensAppToForeground:true}},{identifier:'later',buttonTitle:'Remind me in 15 min',options:{opensAppToForeground:false}}]);
   const silent=s.remSound==='silent',which=s.remWhich||ORDER,ch=silent?'prayer-silent':'prayer-chime';
   if(Platform.OS==='android')await Notifications.setNotificationChannelAsync(ch,{name:silent?'Prayer reminders, silent':'Prayer reminders',importance:silent?Notifications.AndroidImportance.LOW:Notifications.AndroidImportance.HIGH,...(silent?{sound:null}:{})});
   const add=(date,title,body,data)=>date>new Date()&&Notifications.scheduleNotificationAsync({content:{title,body,data,sound:!silent,...(data.pn?{categoryIdentifier:'prayer'}:null)},trigger:{type:Notifications.SchedulableTriggerInputTypes.DATE,date,channelId:ch}});
-  for(let i=0;i<4;i++){const day=new Date(Date.now()+i*864e5),t=times(day,s.loc.lat,s.loc.lng),ram=ramadanDay(day);
+  for(let i=0;i<4;i++){const day=new Date(Date.now()+i*864e5),t=times(day,s.loc),ram=ramadanDay(day);
    for(const p of ORDER){if(!s.rem||!which.includes(p))continue;const k=ORDER.indexOf(p),end=p==='Fajr'?`until sunrise at ${fmt(t.Sunrise)}`:p==='Isha'?'tonight, best before midnight':`until ${ORDER[k+1]} at ${fmt(t[ORDER[k+1]])}`;
     await add(t[p],ram&&p==='Maghrib'?'It’s iftar time':`It’s time for ${p}`,ram&&p==='Maghrib'?'Break your fast, then pray Maghrib.':`You can pray ${end}. Tap to pray with the guide.`,{pn:p})}
    if(ram&&s.remEnd)await add(new Date(+t.Fajr-10*6e4),'Suhoor ends in 10 minutes',`Finish eating and drinking by ${fmt(t.Fajr)}.`,{});
-   if(ram&&s.rem&&s.remSuhoor)await add(new Date(+t.Fajr-45*6e4),'Time for suhoor',`You can eat until ${fmt(t.Fajr)}.`,{})}}catch(e){}})()},[s&&s.rem,s&&s.remSound,s&&(s.remWhich||[]).join(),s&&s.remSuhoor,s&&s.remEnd,s&&Math.round(s.loc.lat*10),s&&Math.round(s.loc.lng*10)]);
+   if(ram&&s.rem&&s.remSuhoor)await add(new Date(+t.Fajr-45*6e4),'Time for suhoor',`You can eat until ${fmt(t.Fajr)}.`,{})}}catch(e){}})()},[s&&s.rem,s&&s.remSound,s&&(s.remWhich||[]).join(),s&&s.remSuhoor,s&&s.remEnd,s&&Math.round(s.loc.lat*10),s&&Math.round(s.loc.lng*10),s&&s.loc.cc,s&&s.loc.tz,s&&JSON.stringify(s.calc||0),dkey(new Date(now))]);
  /* Tapping a reminder opens the guide for that prayer. */
  useEffect(()=>{if(Platform.OS==='web')return;const sub=Notifications.addNotificationResponseReceivedListener(r=>{const c=r.notification.request.content,pn=c.data?.pn;if(!pn)return;
   if(r.actionIdentifier==='later'){Notifications.scheduleNotificationAsync({identifier:`later-${pn}`,content:{title:c.title,body:c.body,data:{pn},sound:true,categoryIdentifier:'prayer'},trigger:{type:Notifications.SchedulableTriggerInputTypes.TIME_INTERVAL,seconds:900}}).catch(()=>{});return}
@@ -1371,35 +1388,41 @@ function Prayer({compact}){
    <Card style={{flexDirection:'row',alignItems:'center',paddingVertical:14,marginTop:23}}><View style={{flex:1}}><T style={{fontSize:14}}>Adhan reminders</T><M>A soft chime at each prayer</M></View><Switch value={s.rem} onValueChange={v=>up({rem:v})} trackColor={{true:P.clay,false:P.line}}/></Card>
   </View>}</View>}
 
-/* Qibla: great-circle bearing to the Kaaba (lib/core qibla, checked against London 118.99°, New York 58.48°, Sydney 277.5°).
-   Native uses expo-location's heading (true north when available). Web uses the device compass:
-   iOS Safari's webkitCompassHeading (needs a tap to allow), Android Chrome's deviceorientationabsolute. */
-function useCompass(){
- const[h,setH]=useState(null),[state,setState]=useState(Platform.OS==='web'?'idle':'starting'),stop=useRef(null);
+/* Qibla: great-circle bearing to the Kaaba, measured from true north (lib/core qibla, matches the Adhan library worldwide).
+   A phone's compass feels magnetic north, which can be 25° or more from true north, so readings are corrected for the place (lib/north).
+   The phone's own true-north reading is used when it has one. The angle is worked out from where the phone is now, not from a city chosen for prayer times. */
+function useCompass(at){
+ const turn=useRef(0);turn.current=declination(at.lat,at.lng);
+ const[h,put]=useState(null),[acc,setAcc]=useState(3),avg=useRef(null),[state,setState]=useState(Platform.OS==='web'?'idle':'starting'),stop=useRef(null);
+ /* Average the direction as an arrow, so the dial is steady and never swings the long way round north. */
+ const setH=useCallback(v=>{const a=v*Math.PI/180,o=avg.current,k=.3;avg.current=o?{x:o.x+(Math.cos(a)-o.x)*k,y:o.y+(Math.sin(a)-o.y)*k}:{x:Math.cos(a),y:Math.sin(a)};put((Math.atan2(avg.current.y,avg.current.x)*180/Math.PI+360)%360)},[]);
  const startWeb=useCallback(async()=>{
   if(typeof window==='undefined'||!('DeviceOrientationEvent' in window)){setState('none');return}
   let refused=false;try{const D=window.DeviceOrientationEvent;if(typeof D.requestPermission==='function'){const r=await D.requestPermission();refused=r!=='granted'}}catch(e){refused=true}
   let got=false;const scr=()=>((window.screen&&window.screen.orientation&&window.screen.orientation.angle)||window.orientation||0);
-  const onIOS=e=>{if(typeof e.webkitCompassHeading==='number'){got=true;setH((e.webkitCompassHeading+scr()+360)%360)}};
-  const onAbs=e=>{if(e.absolute!==false&&typeof e.alpha==='number'){got=true;setH((360-e.alpha+scr()+360)%360)}};
+  const onIOS=e=>{if(typeof e.webkitCompassHeading==='number'){got=true;setH((e.webkitCompassHeading+scr()+turn.current+720)%360);if(typeof e.webkitCompassAccuracy==='number')setAcc(e.webkitCompassAccuracy<0||e.webkitCompassAccuracy>30?1:3)}};
+  const onAbs=e=>{if(e.absolute!==false&&typeof e.alpha==='number'){got=true;setH((360-e.alpha+scr()+turn.current+720)%360)}};
   window.addEventListener('deviceorientation',onIOS,true);window.addEventListener('deviceorientationabsolute',onAbs,true);
   stop.current=()=>{window.removeEventListener('deviceorientation',onIOS,true);window.removeEventListener('deviceorientationabsolute',onAbs,true)};
   setState('starting');setTimeout(()=>{if(!got)setState(s=>s==='starting'?(refused?'denied':'none'):s)},2500);
  },[]);
  useEffect(()=>{if(Platform.OS==='web')return()=>stop.current&&stop.current();let sub,alive=true;(async()=>{try{const{status}=await Location.requestForegroundPermissionsAsync();if(status!=='granted'){setState('denied');return}
-  sub=await Location.watchHeadingAsync(x=>{if(!alive)return;const v=x.trueHeading>=0?x.trueHeading:x.magHeading;if(v>=0){setH(v);setState('on')}})}catch(e){setState('none')}})();return()=>{alive=false;sub&&sub.remove()}},[]);
+  sub=await Location.watchHeadingAsync(x=>{if(!alive)return;setAcc(x.accuracy??3);const v=x.trueHeading>=0?x.trueHeading:x.magHeading>=0?(x.magHeading+turn.current+360)%360:-1;if(v>=0){setH(v);setState('on')}})}catch(e){setState('none')}})();return()=>{alive=false;sub&&sub.remove()}},[]);
  useEffect(()=>{if(h!=null&&state==='starting')setState('on')},[h,state]);
- return{h,state,startWeb};
+ return{h,acc,state,startWeb};
 }
 function Qibla(){
- const{P,s,locate}=useContext(Ctx),{h,state,startWeb}=useCompass(),q=qibla(s.loc),reduced=useReducedMotion();
- const live=state==='on'&&h!=null,diff=live?((q-h+540)%360)-180:null,ok=diff!=null&&Math.abs(diff)<=5;
+ const{P,s,locate}=useContext(Ctx),[here,setHere]=useState(null),at=here||s.loc,{h,acc,state,startWeb}=useCompass(at),q=qibla(at);
+ const place=here?'where you are':s.loc.name;
+ const findMe=useCallback(async()=>{try{if((await Location.getForegroundPermissionsAsync()).status!=='granted')return;const p=await Location.getLastKnownPositionAsync({maxAge:6e5,requiredAccuracy:3000}).catch(()=>null)||await Location.getCurrentPositionAsync({accuracy:Location.Accuracy.Balanced});setHere({lat:p.coords.latitude,lng:p.coords.longitude});if(s.loc.guess)locate(false)}catch(e){}},[s.loc.guess,locate]);
+ useEffect(()=>{if(state==='on')findMe()},[state==='on']);
+ const live=state==='on'&&h!=null,weak=live&&acc<2,diff=live?((q-h+540)%360)-180:null,ok=diff!=null&&!weak&&Math.abs(diff)<=5;
  const okRef=useRef(false);useEffect(()=>{if(ok&&!okRef.current)haptic.ok();okRef.current=ok},[ok]);
  const dial=live?-h:0,ring=ok?'#2F8F5B':P.line;
  const card=['N','E','S','W'];
  return<View style={{alignItems:'center',marginTop:12}}>
   <T serif style={{fontSize:24,lineHeight:30,textAlign:'center'}}>Qibla</T>
-  <M style={{fontSize:13,textAlign:'center',marginTop:2}}>Direction of the Kaaba from {s.loc.name}</M>
+  <M style={{fontSize:13,textAlign:'center',marginTop:2}}>Direction of the Kaaba from {place}</M>
   <View style={{width:270,height:290,alignItems:'center',justifyContent:'flex-end',marginTop:10}}>
    <Svg width={270} height={290} viewBox="0 0 200 215" style={{position:'absolute'}}>
     <Path d="M100 2 l7 11 h-14 z" fill={ok?'#2F8F5B':P.ink}/>
@@ -1417,16 +1440,16 @@ function Qibla(){
   </View>
   <T style={{...THIN,fontSize:46,lineHeight:52,marginTop:6,fontVariant:['tabular-nums']}}>{q.toFixed(0)}°</T>
   <M style={{fontSize:13}}>from true north</M>
-  <T serif style={{fontSize:20,marginTop:14,minHeight:28,textAlign:'center',color:ok?'#2F8F5B':P.ink}}>{live?(ok?'You’re facing the qibla':`Turn ${diff>0?'right':'left'} ${Math.round(Math.abs(diff))}°`):''}</T>
+  <T serif style={{fontSize:20,marginTop:14,minHeight:28,textAlign:'center',color:ok?'#2F8F5B':P.ink}}>{weak?'Your compass needs a moment':live?(ok?'You’re facing the qibla':`Turn ${diff>0?'right':'left'} ${Math.round(Math.abs(diff))}°`):''}</T>
   {Platform.OS==='web'&&state==='idle'&&<Pressable accessibilityRole="button" onPress={()=>{haptic.tap();startWeb()}} style={{marginTop:6,height:46,paddingHorizontal:24,borderRadius:23,backgroundColor:P.clay,flexDirection:'row',alignItems:'center',gap:8}}><Ic n="compass-outline" s={17} c="#fff"/><T style={{fontSize:15,fontWeight:'600',color:'#fff'}}>Start compass</T></Pressable>}
   <M style={{textAlign:'center',marginTop:10,paddingHorizontal:16,fontSize:13,lineHeight:19}}>
-   {live?'Hold your phone flat, away from metal and magnets. Turn until the Kaaba sits under the arrow at the top. If it seems off, move your phone in a figure of eight to calibrate.'
-    :state==='denied'?'Compass access was not allowed. Use the angle above: face that many degrees clockwise from north.'
+   {weak?'Move your phone in a figure of eight, away from metal and magnets, until this message goes.':live?'Hold your phone flat, away from metal and magnets. Turn until the Kaaba sits under the arrow at the top. If it seems off, move your phone in a figure of eight to calibrate.'
+    :state==='denied'?'Compass access was not allowed. Use the angle above: face that many degrees clockwise from true north.'
     :state==='none'?'This device has no compass we can read. Use the angle above with a map, or open the app on your phone.'
     :state==='starting'?'Starting the compass…':'Tap Start compass, then hold your phone flat.'}
   </M>
-  <Pressable accessibilityRole="button" onPress={()=>{haptic.tap();locate(true)}} style={{marginTop:14,flexDirection:'row',alignItems:'center',gap:6,minHeight:40}}><Ic n="location-outline" s={15} c={P.clay}/><T style={{fontSize:14,fontWeight:'600',color:P.clay}}>Update my location</T></Pressable>
-  <M style={{fontSize:12,textAlign:'center'}}>Mecca is about {distKm(s.loc).toLocaleString()} km away.</M>
+  <Pressable accessibilityRole="button" onPress={async()=>{haptic.tap();if(await locate(true))findMe()}} style={{marginTop:14,flexDirection:'row',alignItems:'center',gap:6,minHeight:40}}><Ic n="location-outline" s={15} c={P.clay}/><T style={{fontSize:14,fontWeight:'600',color:P.clay}}>Update my location</T></Pressable>
+  <M style={{fontSize:12,textAlign:'center'}}>Mecca is about {distKm(at).toLocaleString()} km away.</M>
  </View>
 }
 
@@ -1803,13 +1826,37 @@ function OptionCard({label,icon,detail,on,onPress,multi,show}){
   {(on||show)&&detail&&<A.View style={show?null:enter(false,220,4)}><M style={{fontSize:14,lineHeight:20,marginTop:show?2:8,marginLeft:icon?33:0}}>{detail}</M></A.View>}
  </Pressable>
 }
-/* Choose a city, or use the phone's location. */
+/* Use the phone's location, or search for any city in the world. */
 function CityPicker(){
- const{P,s,up,locate}=useContext(Ctx),chip=(on)=>({minHeight:46,paddingHorizontal:18,borderRadius:23,flexDirection:'row',alignItems:'center',gap:7,borderWidth:1,borderColor:on?P.clay:P.edge,backgroundColor:on?P.clay:P.card});
- return<View accessibilityRole="radiogroup" style={{flexDirection:'row',flexWrap:'wrap',gap:9}}>
-  {CITIES.map(c=>{const on=!s.useGps&&s.loc.name===c.name;return<Pressable key={c.name} accessibilityRole="radio" accessibilityState={{checked:on}} onPress={()=>{haptic.select();up({useGps:false,loc:c})}} style={chip(on)}><T keep style={{fontSize:15,fontWeight:'600',color:on?'#fff':P.ink}}>{c.name}</T></Pressable>})}
-  <Pressable accessibilityRole="radio" accessibilityState={{checked:!!s.useGps}} onPress={()=>{haptic.select();locate(true)}} style={chip(!!s.useGps)}><Ionicons name="location-outline" size={16} color={s.useGps?'#fff':P.clay}/><T keep style={{fontSize:15,fontWeight:'600',color:s.useGps?'#fff':P.ink}}>{s.useGps?s.loc.name:'Use my location'}</T></Pressable>
+ const{P,s,up,locate}=useContext(Ctx),[q,setQ]=useState(''),[busy,setBusy]=useState(false),hits=q.trim().length>1?searchCities(q,6):null;
+ const pick=c=>{haptic.select();up({useGps:false,locSet:true,loc:c});setQ('')},near=useMemo(()=>suggestCities(s.loc.tz||deviceTz(),4),[s.loc.tz]);
+ const isOn=c=>!s.useGps&&!s.loc.guess&&s.loc.name===c.name&&s.loc.cc===c.cc;
+ return<View>
+  <Pressable accessibilityRole="radio" accessibilityState={{checked:!!s.useGps,busy}} onPress={async()=>{haptic.select();setBusy(true);await locate(true);setBusy(false)}} style={{minHeight:58,paddingHorizontal:18,borderRadius:18,flexDirection:'row',alignItems:'center',gap:12,borderWidth:1,borderColor:s.useGps?P.clay:P.edge,backgroundColor:s.useGps?tint(P.clay,.05):P.card}}>
+   <Ic n="navigate-outline" s={19} c={P.clay}/><View style={{flex:1}}><T style={{fontSize:16,fontWeight:'600'}}>{busy?'Finding you…':s.useGps?s.loc.name:'Use my location'}</T><M style={{fontSize:13,marginTop:1}}>{s.useGps?'Follows you when you travel':'Most accurate. Stays on this phone.'}</M></View>{s.useGps&&!busy&&<Ic n="checkmark" s={18} c={P.clay}/>}
+  </Pressable>
+  <Field P={P} accessibilityLabel="Search for a city" placeholder="Or search for any city" value={q} onChangeText={setQ} autoCorrect={false} returnKeyType="search" style={{marginTop:12,backgroundColor:P.card,borderColor:P.edge,borderWidth:1,color:P.ink,fontSize:16,paddingVertical:15,paddingHorizontal:18,borderRadius:18}}/>
+  {hits?<View accessibilityRole="radiogroup" style={{marginTop:8}}>{hits.length?hits.map((c,i)=><Pressable key={c.name+c.lat+c.lng} accessibilityRole="radio" accessibilityState={{checked:isOn(c)}} onPress={()=>pick(c)} style={{minHeight:52,paddingHorizontal:6,flexDirection:'row',alignItems:'center',borderTopWidth:i?StyleSheet.hairlineWidth*2:0,borderColor:P.line}}><T style={{flex:1,fontSize:16}}>{c.name}</T><M style={{fontSize:14}}>{c.country}</M></Pressable>):<M style={{fontSize:14,lineHeight:20,padding:6}}>We couldn’t find that one. Try the nearest big town.</M>}</View>
+  :<View accessibilityRole="radiogroup" style={{flexDirection:'row',flexWrap:'wrap',gap:9,marginTop:14}}>{[...(!s.useGps&&!near.some(c=>c.name===s.loc.name&&c.cc===s.loc.cc)?[s.loc]:[]),...near].map(c=>{const on=isOn(c);return<Pressable key={c.name+c.cc} accessibilityRole="radio" accessibilityState={{checked:on}} onPress={()=>pick({name:c.name,cc:c.cc,country:c.country,lat:c.lat,lng:c.lng,tz:c.tz})} style={{minHeight:44,paddingHorizontal:17,borderRadius:22,justifyContent:'center',borderWidth:1,borderColor:on?P.clay:P.edge,backgroundColor:on?P.clay:P.card}}><T keep style={{fontSize:15,fontWeight:'600',color:on?'#fff':P.ink}}>{c.name}</T></Pressable>})}</View>}
  </View>
+}
+/* Lets a long sheet scroll while its title and button stay put. */
+function Tall({children}){const{height:H}=useWindowDimensions();return<ScrollView keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false} style={{maxHeight:H*.56,flexGrow:0}} contentContainerStyle={{gap:14,paddingBottom:4}}>{children}</ScrollView>}
+function PlaceSheet({open,close}){return<Sheet open={open} onClose={close}><KeyboardAvoidingView behavior={Platform.OS==='ios'?'padding':undefined} style={{gap:14}}><T serif style={{fontSize:24}}>Prayer times for</T><Tall><CityPicker/></Tall><Btn label="Done" onPress={close}/></KeyboardAvoidingView></Sheet>}
+/* How times are worked out: automatic by country, or set by hand to match a local mosque. */
+function MethodSheet({open,close}){
+ const{P,s,up,now}=useContext(Ctx),[all,setAll]=useState(false),calc=s.calc||{},set=x=>{haptic.select();up(o=>({calc:{...o.calc,...x}}))},auto=methodOf({...s.loc,calc:null}),asr=asrOf(s.loc),T0=pst(s.loc,new Date(now)).T,adj=calc.adj||{};
+ const cap=x=><M style={{fontSize:12,fontWeight:'700',letterSpacing:1.2,marginTop:10}}>{x}</M>;
+ const step=(n,k)=>set({adj:{...adj,[n]:Math.max(-60,Math.min(60,(adj[n]||0)+k))}});
+ const btn=(n,k)=><Pressable accessibilityRole="button" accessibilityLabel={`${n} one minute ${k>0?'later':'earlier'}`} onPress={()=>step(n,k)} style={{width:44,height:44,borderRadius:22,alignItems:'center',justifyContent:'center',backgroundColor:P.soft}}><Ic n={k>0?'add':'remove'} s={18} c={P.clay}/></Pressable>;
+ return<Sheet open={open} onClose={close}><T serif style={{fontSize:26,lineHeight:32}}>Match your <T serif style={{fontSize:26,lineHeight:32,fontStyle:'italic',color:P.clay}}>mosque</T></T>
+  <M style={{fontSize:14,lineHeight:20,marginTop:-8}}>If your mosque has a timetable, copy its times here. Otherwise, leave this as it is.</M>
+  <Tall><View>{cap('SET EACH TIME')}{ORDER.map((n,i)=><View key={n} style={{flexDirection:'row',alignItems:'center',gap:10,paddingVertical:8,borderTopWidth:i?StyleSheet.hairlineWidth*2:0,borderColor:P.line}}><View style={{flex:1}}><T style={{fontSize:16}}>{n}</T>{adj[n]?<M style={{fontSize:12}}>{adj[n]>0?'+':'−'}{Math.abs(adj[n])} min</M>:null}</View>{btn(n,-1)}<T accessibilityLiveRegion="polite" style={{width:54,textAlign:'center',fontSize:17,fontWeight:'600',fontVariant:['tabular-nums']}}>{fmt(T0[n])}</T>{btn(n,1)}</View>)}</View>
+  <View>{cap('ASR')}{[['early','Earlier Asr','Most schools: Shafiʿi, Maliki and Hanbali'],['late','Later Asr','The Hanafi school']].map(([k,l,d])=><OptionCard key={k} show label={l} detail={d} on={asr===k} onPress={()=>set({asr:k})}/>)}</View>
+  <View>{cap('METHOD')}<OptionCard show label="Automatic" detail={`${METHODS[auto].n}${countryName(s.loc.cc)?`, for ${countryName(s.loc.cc)}`:''}`} on={!METHODS[calc.method]} onPress={()=>set({method:null})}/>
+   {(all||METHODS[calc.method])?Object.entries(METHODS).map(([k,m])=><OptionCard key={k} show label={m.n} detail={m.d} on={calc.method===k} onPress={()=>set({method:k})}/>):<Pressable accessibilityRole="button" onPress={()=>{haptic.tap();setAll(true)}} style={{minHeight:46,justifyContent:'center'}}><T style={{fontSize:14,fontWeight:'600',color:P.clay}}>Choose another method</T></Pressable>}</View>
+  {(calc.method||calc.asr||Object.values(adj).some(Boolean))?<Pressable accessibilityRole="button" onPress={()=>{haptic.tap();up({calc:null})}} style={{minHeight:44,justifyContent:'center',alignItems:'center'}}><T style={{fontSize:14,fontWeight:'600',color:P.mut}}>Reset to automatic</T></Pressable>:null}</Tall>
+  <Btn label="Done" onPress={close}/></Sheet>
 }
 function Onboarding({open,finish}){
  const{P,s,up}=useContext(Ctx),ins=useSafeAreaInsets(),reduced=useReducedMotion(),{height:H}=useWindowDimensions();
@@ -1919,15 +1966,15 @@ function YourSpace({open,close}){
    <View style={{flexDirection:'row',alignItems:'center',gap:16,marginVertical:12}}><View style={{width:64,height:64,borderRadius:32,backgroundColor:'#F1E9DD',alignItems:'center',justifyContent:'center'}}>{s.name?<T serif style={{fontSize:28,lineHeight:35,color:P.clay}}>{s.name[0].toUpperCase()}</T>:<Ic n="person-outline" s={26} c={P.clay}/>}</View><View style={{flex:1}}><T serif style={{fontSize:26,lineHeight:32}}>{s.name||'Friend'}</T><M style={{fontSize:14}}>{path.short}</M></View></View>
    <HomeCard style={{flexDirection:'row',alignItems:'center',gap:14}}><Ic n={path.icon} s={21} c={P.clay}/><View style={{flex:1}}><T style={{fontSize:16}}>Your path</T><M style={{fontSize:13,marginTop:1}}>{path.label}</M></View><Pressable accessibilityRole="button" accessibilityLabel="Change your path" onPress={()=>setSub('path')} style={{minHeight:42,paddingHorizontal:18,borderRadius:21,justifyContent:'center',backgroundColor:tint(P.clay,.1)}}><T style={{fontSize:14,fontWeight:'700',color:P.clay}}>Change</T></Pressable></HomeCard>
    <M style={{fontSize:12,fontWeight:'700',letterSpacing:1.2,marginTop:26,marginBottom:10}}>PRAYER TIMES</M>
-   <HomeCard style={{paddingVertical:2}}>{row('location-outline','Prayer times for',s.loc.name,()=>setSub('city'),true)}{row('notifications-outline','Prayer reminders',s.rem?'On':'Off',()=>setSub('reminders'))}</HomeCard>
+   <HomeCard style={{paddingVertical:2}}>{row('location-outline','Prayer times for',s.loc.name,()=>setSub('city'),true)}{row('options-outline','Match my mosque',s.calc?'Changed':'Automatic',()=>setSub('method'))}{row('notifications-outline','Prayer reminders',s.rem?'On':'Off',()=>setSub('reminders'))}</HomeCard>
    <M style={{fontSize:12,fontWeight:'700',letterSpacing:1.2,marginTop:26,marginBottom:10}}>ABOUT YOU</M>
    <HomeCard style={{paddingVertical:2}}>{row('person-outline','Your name',s.name||'Add',()=>setSub('name'),true)}{row('text-outline','Text size','Follows your phone')}{row('heart-outline','Privacy, in plain English','',()=>setSub('privacy'))}{row('chatbubble-ellipses-outline','Talk to someone','',()=>setSub('talk'))}</HomeCard>
    {PREVIEW&&<><M style={{fontSize:12,fontWeight:'700',letterSpacing:1.2,marginTop:26,marginBottom:10}}>PREVIEW ONLY: SEE ANOTHER DAY</M><HomeCard><View style={{flexDirection:'row',flexWrap:'wrap',gap:8}}>{SCENES.map(([l,a])=>{const v=a?+new Date(...a):null;return<Chip key={l} label={l} on={scene===v} onPress={()=>{setScene(v);close()}}/>})}</View></HomeCard></>}
   </ScrollView>
   <PathSheet open={sub==='path'} close={()=>setSub(null)} done={close}/>
-  <Sheet open={sub==='city'} onClose={()=>setSub(null)}><T serif style={{fontSize:24}}>Prayer times for</T><CityPicker/><Btn label="Done" onPress={()=>setSub(null)}/></Sheet>
+  <PlaceSheet open={sub==='city'} close={()=>setSub(null)}/><MethodSheet open={sub==='method'} close={()=>setSub(null)}/>
   <TalkSheet open={sub==='talk'} close={()=>setSub(null)}/>
-  <Sheet open={sub==='privacy'} onClose={()=>setSub(null)}><T serif style={{fontSize:24}}>Privacy, in plain English</T>{['Your name, path, progress and saved duas stay on this phone. There is no account.','Your location is used on this phone to work out prayer times. We only ask for it if you choose “Use my location”.','If you message, email or call R2R, or ask for a welcome pack, they will see what you send them.','Recitations and Quran text are loaded from the internet, so those services can see that a request was made.','If you open “Jumuʿah near you”, your rough area (to about 100 metres) is sent to OpenStreetMap to find mosques.','If you delete the app, everything saved in it is deleted too.'].map(x=><View key={x} style={{flexDirection:'row',gap:10}}><Ic n="checkmark-circle-outline" s={18} c={P.clay}/><T style={{flex:1,fontSize:15,lineHeight:22}}>{x}</T></View>)}<Btn label="Close" onPress={()=>setSub(null)}/></Sheet>
+  <Sheet open={sub==='privacy'} onClose={()=>setSub(null)}><T serif style={{fontSize:24}}>Privacy, in plain English</T>{['Your name, path, progress and saved duas stay on this phone. There is no account.','Your location is used to work out prayer times and the Qibla on this phone. We only ask for it if you choose “Use my location” or open the Qibla compass. Your phone’s own map service may be asked for the name of your town.','If you message, email or call R2R, or ask for a welcome pack, they will see what you send them.','Recitations and Quran text are loaded from the internet, so those services can see that a request was made.','If you open “Jumuʿah near you”, your rough area (to about 100 metres) is sent to OpenStreetMap to find mosques.','If you delete the app, everything saved in it is deleted too.'].map(x=><View key={x} style={{flexDirection:'row',gap:10}}><Ic n="checkmark-circle-outline" s={18} c={P.clay}/><T style={{flex:1,fontSize:15,lineHeight:22}}>{x}</T></View>)}<Btn label="Close" onPress={()=>setSub(null)}/></Sheet>
   <Sheets sheet={sub==='name'||sub==='reminders'?sub:null} close={()=>setSub(null)}/>
  </View></Modal>
 }

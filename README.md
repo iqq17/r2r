@@ -48,3 +48,10 @@ For a browser preview, run `npm run web`.
 - `lib/fiqh.js`, `lib/ramadan.js`, `lib/starterQuestions.js`: lessons and answers. **Have a qualified teacher review them before launch.**
 - `lib/recite.js`: listening speeds. Add `audio:'https://…mp3'` to a dua to use a real recording.
 - Run with `EXPO_PUBLIC_PREVIEW=1` to add a "See another day" switch in Your space (Friday, Ramadan, iftar, suhoor). Leave it off for release builds.
+
+## Prayer times and Qibla
+
+- `lib/prayer.js` works out times with the Adhan library. The method is picked by country (UK and Ireland: Moonsighting Committee, USA and Canada: ISNA, and so on). People can change it, choose the Asr school or nudge each time by a minute in Worship > Match my mosque.
+- `lib/cities.js` lists about 7,300 cities. Until someone shares a location or picks a city, the app guesses the biggest city in the phone's time zone and says it is a guess.
+- `lib/north.js` corrects the compass from magnetic to true north. The World Magnetic Model it uses covers 2025 to 2030, so update `geomagnetism` before then.
+- Checked against the London Unified Prayer Timetable (Dec 2026 to Jan 2027): Fajr within 5 minutes, Dhuhr, Asr and Maghrib within 1. Isha is up to 10 minutes earlier in late January.
