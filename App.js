@@ -1957,21 +1957,51 @@ function PathSheet({open,close,done}){
 const PREVIEW=process.env.EXPO_PUBLIC_PREVIEW==='1';
 /* Only in preview builds: see Home as it will look on special days. */
 const SCENES=[['Right now',null],['A morning',[2027,0,6,10,36]],['Dhuhr time',[2027,0,6,12,40]],['A Friday',[2027,0,8,10,12]],['Ramadan day',[2027,1,14,14,32]],['Iftar',[2027,1,14,17,20]],['Suhoor',[2027,1,15,4,50]]];
+/* A photo that fades into the page, the person in the middle, then what they came to change. */
 function YourSpace({open,close}){
- const{P,s,up,scene,setScene}=useContext(Ctx),ins=useSafeAreaInsets(),path=pathOf(s),[sub,setSub]=useState(null);
+ const{P,s,scene,setScene,openLesson}=useContext(Ctx),ins=useSafeAreaInsets(),{width:W}=useWindowDimensions(),path=pathOf(s),[sub,setSub]=useState(null);
  if(!open)return null;
- const row=(icon,title,right,go,first)=><Pressable accessibilityRole={go?'button':'text'} disabled={!go} onPress={()=>{haptic.tap();go()}} style={{flexDirection:'row',alignItems:'center',gap:14,minHeight:58,borderTopWidth:first?0:StyleSheet.hairlineWidth*2,borderColor:P.line}}><Ic n={icon} s={20} c={P.clay}/><T style={{flex:1,fontSize:16}}>{title}</T>{typeof right==='string'?<M style={{fontSize:15}}>{right}</M>:right}{go&&<Ic n="chevron-forward" s={16} c={P.mut}/>}</Pressable>;
- return<Modal visible animationType="slide" onRequestClose={close}><View style={{flex:1,backgroundColor:'#F7F3F0'}}>
-  <View style={{paddingTop:ins.top+10,paddingHorizontal:16,flexDirection:'row',alignItems:'center'}}><Pressable accessibilityRole="button" accessibilityLabel="Close" onPress={close} hitSlop={8} style={{width:44,height:44,borderRadius:22,backgroundColor:'#fff',alignItems:'center',justifyContent:'center',...SOFT_SHADOW}}><Ic n="chevron-back" s={22}/></Pressable><T style={{flex:1,textAlign:'center',fontSize:16,fontWeight:'600'}}>Your space</T><View style={{width:44}}/></View>
-  <ScrollView contentContainerStyle={{padding:20,paddingBottom:ins.bottom+40,width:'100%',maxWidth:600,alignSelf:'center'}}>
-   <View style={{flexDirection:'row',alignItems:'center',gap:16,marginVertical:12}}><View style={{width:64,height:64,borderRadius:32,backgroundColor:'#F1E9DD',alignItems:'center',justifyContent:'center'}}>{s.name?<T serif style={{fontSize:28,lineHeight:35,color:P.clay}}>{s.name[0].toUpperCase()}</T>:<Ic n="person-outline" s={26} c={P.clay}/>}</View><View style={{flex:1}}><T serif style={{fontSize:26,lineHeight:32}}>{s.name||'Friend'}</T><M style={{fontSize:14}}>{path.short}</M></View></View>
-   <HomeCard style={{flexDirection:'row',alignItems:'center',gap:14}}><Ic n={path.icon} s={21} c={P.clay}/><View style={{flex:1}}><T style={{fontSize:16}}>Your path</T><M style={{fontSize:13,marginTop:1}}>{path.label}</M></View><Pressable accessibilityRole="button" accessibilityLabel="Change your path" onPress={()=>setSub('path')} style={{minHeight:42,paddingHorizontal:18,borderRadius:21,justifyContent:'center',backgroundColor:tint(P.clay,.1)}}><T style={{fontSize:14,fontWeight:'700',color:P.clay}}>Change</T></Pressable></HomeCard>
-   <M style={{fontSize:12,fontWeight:'700',letterSpacing:1.2,marginTop:26,marginBottom:10}}>PRAYER TIMES</M>
-   <HomeCard style={{paddingVertical:2}}>{row('location-outline','Prayer times for',s.loc.name,()=>setSub('city'),true)}{row('options-outline','Match my mosque',s.calc?'Changed':'Automatic',()=>setSub('method'))}{row('notifications-outline','Prayer reminders',s.rem?'On':'Off',()=>setSub('reminders'))}</HomeCard>
-   <M style={{fontSize:12,fontWeight:'700',letterSpacing:1.2,marginTop:26,marginBottom:10}}>ABOUT YOU</M>
-   <HomeCard style={{paddingVertical:2}}>{row('person-outline','Your name',s.name||'Add',()=>setSub('name'),true)}{row('text-outline','Text size','Follows your phone')}{row('heart-outline','Privacy, in plain English','',()=>setSub('privacy'))}{row('chatbubble-ellipses-outline','Talk to someone','',()=>setSub('talk'))}</HomeCard>
-   {PREVIEW&&<><M style={{fontSize:12,fontWeight:'700',letterSpacing:1.2,marginTop:26,marginBottom:10}}>PREVIEW ONLY: SEE ANOTHER DAY</M><HomeCard><View style={{flexDirection:'row',flexWrap:'wrap',gap:8}}>{SCENES.map(([l,a])=>{const v=a?+new Date(...a):null;return<Chip key={l} label={l} on={scene===v} onPress={()=>{setScene(v);close()}}/>})}</View></HomeCard></>}
+ const BG='#F7F3F0',photo=ins.top+(W>600?300:236),wide={width:'100%',maxWidth:600,alignSelf:'center',paddingHorizontal:20};
+ const go=k=>{haptic.tap();setSub(k)};
+ /* Small totals of what they have done. Never prayers, never a streak, and nothing at all until there is something to show. */
+ const n={read:Object.values(s.lessons||{}).filter(Boolean).length+(s.done||[]).length+(s.artRead||[]).length,saved:(s.savedDuas||[]).length+(s.savedAyahs||[]).length+(s.quranBookmarks||[]).length,surahs:Object.keys(s.place||{}).length};
+ const totals=[[n.read,n.read===1?'Lesson read':'Lessons read'],[n.surahs,n.surahs===1?'Surah opened':'Surahs opened'],[n.saved,'Saved']];
+ const course=COURSE.flatMap(u=>u.lessons.map(l=>findLesson(l.id))),did=course.filter(l=>lessonDone(l,s)).length,next=course.find(l=>!lessonDone(l,s));
+ const disc=(icon,size=42)=><View style={{width:size,height:size,borderRadius:size/2,alignItems:'center',justifyContent:'center',backgroundColor:tint(P.clay,.07)}}><Ic n={icon} s={size*.47} c={P.clay}/></View>;
+ const head=x=><T accessibilityRole="header" serif style={{fontSize:21,lineHeight:27,marginTop:30,marginBottom:12}}>{x}</T>;
+ const tile=(icon,label,value,k)=><Pressable accessibilityRole="button" accessibilityLabel={`${label}: ${value}`} onPress={()=>go(k)} style={{flex:1}}><HomeCard style={{padding:16}}>
+   <View style={{flexDirection:'row',alignItems:'center',justifyContent:'space-between'}}>{disc(icon)}<Ic n="chevron-forward" s={16} c={P.mut}/></View>
+   <M style={{fontSize:13,marginTop:14}}>{label}</M><T numberOfLines={1} style={{fontSize:17,fontWeight:'600',marginTop:1}}>{value}</T></HomeCard></Pressable>;
+ const row=(icon,title,detail,k,first)=><Pressable accessibilityRole="button" accessibilityLabel={`${title}. ${detail}`} onPress={()=>go(k)} style={{flexDirection:'row',alignItems:'center',gap:14,minHeight:72}}>{disc(icon)}
+   <View style={{flex:1,alignSelf:'stretch',flexDirection:'row',alignItems:'center',borderTopWidth:first?0:StyleSheet.hairlineWidth*2,borderColor:P.line}}><View style={{flex:1,paddingVertical:12}}><T style={{fontSize:16,fontWeight:'500'}}>{title}</T><M style={{fontSize:13,marginTop:2}}>{detail}</M></View><Ic n="chevron-forward" s={16} c={P.mut}/></View></Pressable>;
+ return<Modal visible animationType="slide" onRequestClose={close}><View style={{flex:1,backgroundColor:BG}}>
+  <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{paddingBottom:ins.bottom+44}}>
+   <View pointerEvents="none" style={{position:'absolute',top:0,left:0,right:0,height:photo,overflow:'hidden'}}>
+    <Image source={SCENE_PHOTOS.home} accessible={false} resizeMode="cover" style={{position:'absolute',width:'100%',height:'100%'}}/>
+    <Svg width="100%" height="100%" viewBox="0 0 10 100" preserveAspectRatio="none" style={{position:'absolute'}}><Defs><SLinear id="ys-fade" x1="0" y1="0" x2="0" y2="1"><Stop offset="0" stopColor={BG} stopOpacity="0"/><Stop offset=".42" stopColor={BG} stopOpacity=".12"/><Stop offset=".8" stopColor={BG} stopOpacity=".82"/><Stop offset="1" stopColor={BG} stopOpacity="1"/></SLinear></Defs><Rect x="0" y="0" width="10" height="100" fill="url(#ys-fade)"/></Svg>
+   </View>
+   <View style={{...wide,paddingTop:photo-92,alignItems:'center'}}>
+    <Pressable accessibilityRole="button" accessibilityLabel={s.name?`${s.name}. Change your name`:'Add your name'} onPress={()=>go('name')} style={{alignItems:'center'}}>
+     <View style={{width:104,height:104,borderRadius:52,backgroundColor:'#F1E9DD',borderWidth:4,borderColor:'#fff',alignItems:'center',justifyContent:'center',...SOFT_SHADOW}}>{s.name?<T keep serif style={{fontSize:44,lineHeight:56,color:P.clay}}>{[...s.name][0].toUpperCase()}</T>:<Ic n="person-outline" s={38} c={P.clay}/>}
+      <View style={{position:'absolute',right:-3,bottom:1,width:32,height:32,borderRadius:16,backgroundColor:P.clay,borderWidth:3,borderColor:BG,alignItems:'center',justifyContent:'center'}}><Ic n="pencil" s={13} c="#fff"/></View></View>
+     <T serif numberOfLines={2} style={{fontSize:(s.name||'').length>18?25:30,lineHeight:(s.name||'').length>18?32:38,marginTop:12,maxWidth:Math.min(W-60,420),textAlign:'center'}}>{s.name||'Welcome, friend'}</T>
+    </Pressable>
+    <Pressable accessibilityRole="button" accessibilityLabel={`Your path: ${path.label}. Change`} onPress={()=>go('path')} hitSlop={6} style={{flexDirection:'row',alignItems:'center',gap:8,minHeight:38,paddingHorizontal:16,borderRadius:19,marginTop:10,backgroundColor:tint(P.clay,.08)}}><Ic n={path.icon} s={15} c={P.clay}/><T style={{fontSize:14,fontWeight:'600',color:P.clay}}>{path.short}</T><Ic n="chevron-down" s={14} c={P.clay}/></Pressable>
+   </View>
+   <View style={wide}>
+    {n.read+n.surahs+n.saved>0&&<View style={{flexDirection:'row',marginTop:26}}>{totals.map(([v,l],i)=><View key={i} accessible accessibilityLabel={`${v} ${l}`} style={{flex:1,alignItems:'center',borderLeftWidth:i?StyleSheet.hairlineWidth*2:0,borderColor:'#E3D9D2'}}><T serif style={{fontSize:26,lineHeight:33}}>{v}</T><M style={{fontSize:13,marginTop:1}}>{l}</M></View>)}</View>}
+    {path.id==='new'&&next&&<Pressable accessibilityRole="button" accessibilityLabel={`${did?'Carry on':'Start'} with ${next.title}. ${did} of ${course.length} lessons done`} onPress={()=>{haptic.tap();close();setTimeout(()=>openLesson(next.id),350)}} style={{marginTop:26}}><HomeCard style={{padding:18}}>
+      <View style={{flexDirection:'row',alignItems:'center',gap:14}}><View style={{flex:1}}><M style={{fontSize:13}}>{did?'Carry on with':'Start with'}</M><T serif style={{fontSize:20,lineHeight:26,marginTop:2}}>{next.title}</T></View><View style={{width:44,height:44,borderRadius:22,backgroundColor:P.clay,alignItems:'center',justifyContent:'center'}}><Ic n="arrow-forward" s={19} c="#fff"/></View></View>
+      <View style={{flexDirection:'row',alignItems:'center',gap:12,marginTop:16}}><View style={{flex:1,height:5,borderRadius:3,backgroundColor:tint(P.clay,.1),overflow:'hidden'}}><View style={{width:`${did/course.length*100}%`,height:'100%',borderRadius:3,backgroundColor:P.clay}}/></View><M style={{fontSize:13}}>{did} of {course.length}</M></View></HomeCard></Pressable>}
+    {head('Prayer')}
+    <View style={{flexDirection:'row',gap:12}}>{tile('location-outline','Times for',s.loc.name,'city')}{tile(s.rem?'notifications':'notifications-outline','Reminders',s.rem?'On':'Off','reminders')}</View>
+    <HomeCard style={{paddingVertical:0,marginTop:12}}>{row('options-outline','Match my mosque',s.calc?'You’ve set your own times':'Worked out for your area','method',true)}</HomeCard>
+    {head('Support')}
+    <HomeCard style={{paddingVertical:2}}>{row('chatbubble-ellipses-outline','Talk to someone','WhatsApp or email, no pressure','talk',true)}{row('lock-closed-outline','Privacy, in plain English','What stays on this phone','privacy')}</HomeCard>
+    {PREVIEW&&<><M style={{fontSize:12,fontWeight:'700',letterSpacing:1.2,marginTop:30,marginBottom:10}}>PREVIEW ONLY: SEE ANOTHER DAY</M><HomeCard><View style={{flexDirection:'row',flexWrap:'wrap',gap:8}}>{SCENES.map(([l,a])=>{const v=a?+new Date(...a):null;return<Chip key={l} label={l} on={scene===v} onPress={()=>{setScene(v);close()}}/>})}</View></HomeCard></>}
+   </View>
   </ScrollView>
+  <Pressable accessibilityRole="button" accessibilityLabel="Close" onPress={close} hitSlop={8} style={{position:'absolute',top:ins.top+10,left:16,width:44,height:44,borderRadius:22,backgroundColor:'#fff',alignItems:'center',justifyContent:'center',...SOFT_SHADOW}}><Ic n="chevron-back" s={22}/></Pressable>
   <PathSheet open={sub==='path'} close={()=>setSub(null)} done={close}/>
   <PlaceSheet open={sub==='city'} close={()=>setSub(null)}/><MethodSheet open={sub==='method'} close={()=>setSub(null)}/>
   <TalkSheet open={sub==='talk'} close={()=>setSub(null)}/>
